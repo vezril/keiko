@@ -1,6 +1,6 @@
 # ADR-0005: SRS algorithm
 
-- Status: Proposed
+- Status: Accepted (owner approved 2026-11-30)
 - Date: 2026-11-30
 
 ## Context

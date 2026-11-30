@@ -1,6 +1,6 @@
 # ADR-0001: Logic-sharing approach (two native implementations, shared content, conformance suite)
 
-- Status: Proposed
+- Status: Accepted (owner approved 2026-11-30)
 - Date: 2026-11-30
 
 ## Context

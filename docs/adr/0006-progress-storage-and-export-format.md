@@ -1,6 +1,6 @@
 # ADR-0006: Progress storage and export format
 
-- Status: Proposed
+- Status: Accepted (owner approved 2026-11-30)
 - Date: 2026-11-30
 
 ## Context

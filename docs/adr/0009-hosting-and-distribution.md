@@ -1,6 +1,6 @@
 # ADR-0009: Hosting and distribution
 
-- Status: Proposed
+- Status: Accepted (owner approved 2026-11-30)
 - Date: 2026-11-30
 
 ## Context

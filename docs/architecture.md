@@ -1,6 +1,6 @@
-# Keiko architecture (HLD, draft 0.1)
+# Keiko architecture (HLD, 1.0, approved 2026-11-30)
 
-Phase 3 (Solutioning). Inputs: `docs/prd.md` (draft 0.2, section 7 "Resolved by the owner" overrides older text), `docs/product-brief.md`, `openspec/config.yaml`, `openspec/changes/white-belt-release-1/proposal.md`. Decisions are recorded as ADRs in `docs/adr/` (all Status: Proposed). Facts about tools carry a source tag [S#] (list in section 14). Text tagged **[Reasoning]** is my inference, not a fetched fact.
+Phase 3 (Solutioning). Inputs: `docs/prd.md` (draft 0.2, section 7 "Resolved by the owner" overrides older text), `docs/product-brief.md`, `openspec/config.yaml`, `openspec/changes/white-belt-release-1/proposal.md`. Decisions are recorded as ADRs in `docs/adr/` (all Accepted by the owner, 2026-11-30). Facts about tools carry a source tag [S#] (list in section 14). Text tagged **[Reasoning]** is my inference, not a fetched fact.
 
 Everything here is a trade-off. The aim is the least-worst set for Keiko's actual drivers, not a best architecture.
 
