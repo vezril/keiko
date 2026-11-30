@@ -24,7 +24,7 @@ The seven capabilities are `content-model`, `lessons`, `kata-practice`, `srs-rev
 
 1. **Two native implementations with a shared content package and a conformance suite** (ADR-0001). Rationale: the logic is small and pure; the owner wants native iOS; privacy and offline rule out a server. Alternatives: a TypeScript core in JavaScriptCore (logic parity by construction, but a bridge and two debug runtimes), a Rust or Kotlin Multiplatform core (third toolchain), a hosted web app in a native shell (rejected by the owner's intent and weak offline), a hosted API (violates NFR-020). Trigger to revisit is in the ADR.
 
-2. **Precompute lessons, the exercise bank and the exam pool in the content build; no runtime randomness** (ADR-0001, ADR-0004). Rationale: removes the most parity-sensitive logic from the duplicated code; selection uses a specified FNV-1a hash so tests are reproducible. Alternative: generate exercises at runtime on each platform (rejected: needs a shared PRNG and distractor rules written twice).
+2. **Precompute lessons, the exercise bank (including cloze blanks and distractors) and the exam pool in the content build; no runtime randomness** (ADR-0001, ADR-0004). Rationale: removes the most parity-sensitive logic from the duplicated code; selection uses a specified FNV-1a hash so tests are reproducible. Alternative: generate exercises at runtime on each platform (rejected: needs a shared PRNG and distractor rules written twice). The cloze, question-shape and exam-type rules are defined once in `docs/architecture.md` section 5.6.
 
 3. **Web stack: TypeScript, Vite, React, Vitest, Playwright, service worker via vite-plugin-pwa** (ADR-0002). Alternatives: Svelte or vanilla (less agent familiarity, [Reasoning]); a hand-written service worker (fallback if the plugin does not support the current Vite).
 
@@ -34,13 +34,13 @@ The seven capabilities are `content-model`, `lessons`, `kata-practice`, `srs-rev
 
 6. **Adding a belt without code**: add the belt to `content/belts.yaml`, add `content/belts/<belt>/` with modules, requirements and exam rules, run the check, open a pull request; both apps build from the same package. Limit: new module or exercise types need code.
 
-7. **SRS: FSRS-6 with default weights stored in the package, binary grading, whole-day intervals, pinned libraries, 200+ vectors** (ADR-0005). Alternative: SM-2 (simplest and exact parity, but no per-item adaptivity under binary grading). Fallback: vendor or SM-2 behind the same interface.
+7. **SRS: FSRS-6 with default weights stored in the package (`content/srs.yaml`), binary grading, whole-day intervals (short-term scheduling off, learning and relearning steps empty, fuzz off, pinned on both platforms), a new card graded Good on its learned date as the initial state, ordering questions never grading SRS, pinned libraries, 200+ vectors** (ADR-0005). An item is learned when its lesson finishes. The library defaults for short-term scheduling are unconfirmed, so a first-review vector (due at least one day out) is the proof. Alternative: SM-2 (simplest and exact parity, but no per-item adaptivity under binary grading). Fallback: vendor or SM-2 behind the same interface.
 
 8. **Progress: one JSON document, localStorage on web and an atomic file on iOS, identical to the export format, derived module completion, `N to N+1` migrations with a backup** (ADR-0006). Alternatives: IndexedDB, SwiftData or Core Data (heavier, and export would need a second mapping).
 
-9. **Exam: content-defined sections, proposed defaults 20 vocabulary (min 14), 8 dojo-kun (min 6), 10 kata (min 7), overall 80% (31 of 38), unlimited retakes with a missed-items review first, guess-pass checked by the content tool** (ADR-0008). Hand calculation gives about 3e-5 for the vocabulary section alone and about 4e-10 overall, against the 1% limit. Alternative: a quiz-only exam (A) or kata-only (B), not chosen by the owner.
+9. **Exam: content-defined sections with a per-section `types` mix, proposed defaults 20 vocabulary (min 14), 8 dojo-kun (7 cloze plus 1 ordering, min 6), 10 kata (6 move-N plus 4 ordering windows, min 7), overall 80% (31 of 38), unlimited retakes with a missed-items review first, guess-pass checked by the content tool** (ADR-0008). The earlier hand figure of about 4e-10 is a loose upper bound (it treats every ordering as a one-in-four guess); the exact joint value including the 31-of-38 mark is about 4.5e-17, and the content check's result is authoritative. Alternative: a quiz-only exam (A) or kata-only (B), not chosen by the owner.
 
-10. **Parity governance: shared vectors and scenario JSON, a shared test ID contract, a CI gate on equal `contentVersion`** (ADR-0007).
+10. **Parity governance: shared vectors, fixtures and scenario JSON, a step vocabulary that includes relaunch, set-network, import and confirm, a shared test ID contract in `spec/test-ids.json`, a CI gate on equal `contentVersion`** (ADR-0007).
 
 11. **Hosting and distribution: GitHub Pages; TestFlight for the pilot, App Store at R1b** (ADR-0009).
 
@@ -51,13 +51,14 @@ The seven capabilities are `content-model`, `lessons`, `kata-practice`, `srs-rev
 - [Owner content is late or incomplete (French blank, dojo-kun English missing, unverified terms, kata corrections)] → Build against synthetic fixtures; ship a thin verified slice first; the check lists blockers by item; waivers are explicit.
 - [Over-ambition: two apps, tooling and suites at once] → R1a vertical slice, story-sized capabilities, kata and exam deferred to R1b.
 - [TypeScript and Swift logic drift] → Precomputed bank, conformance vectors, shared scenarios, CI gates; trigger to move to a shared core (ADR-0001).
-- [FSRS libraries diverge (ts-fsrs defaults to FSRS-7; swift-fsrs supports FSRS-5 and 6) or one is unmaintained] → Weights in the package, exact pins, vectors, vendor or SM-2 fallback.
+- [FSRS libraries diverge (ts-fsrs defaults to FSRS-7; swift-fsrs uses FSRS-5 weights unless given FSRS-6 ones) or unstated short-term defaults give same-day due dates, or one is unmaintained] → Weights and short-term settings pinned in `content/srs.yaml`, exact pins, a first-review whole-day vector, vendor or SM-2 fallback.
 - [iOS Safari evicts web progress after seven days of Safari use without interaction] → `persist()` request, install and export hints, point iOS users to the native app.
 - [ID rename or removal orphans progress] → ID ledger check and a retired map with `replacedBy`.
 - [Migration bug loses progress] → Shared migration fixtures, `progress.bak`, refuse newer-than-app progress.
 - [Stale or mixed content on web] → Hash in the cache name, updates at next launch, release gate on equal hashes.
 - [TestFlight builds expire at 90 days; App Review delay] → Re-upload during the pilot; submit early for R1b.
-- [Exam too long (about 8 minutes) or pool too small] → Counts are content values; check warns when pool is under twice the question count.
+- [Exam too long (about 8 minutes) or pool too small] → Counts are content values; the check warns per type when the pool is under twice the type's count.
+- [Kata steps add about 40 reviewable items] → Session cap and belt filter bound the load; ordering windows are excluded from SRS.
 - [Trade-off accepted] Duplicated logic and two test suites, in exchange for native UI, no bridge, and no server.
 
 ## Migration Plan
@@ -86,3 +87,4 @@ Rollback: web redeploys the previous build; iOS keeps the previous build availab
 4. Licence for code and for content in the public repo, and the provenance of the kata text (OPEN-06). Working assumption: nothing is published as released until the owner confirms provenance.
 5. Which vocabulary entries belong to white (OPEN-02 remainder) and how many; the exam pool must be at least 20 vocabulary items and the check enforces it.
 6. Reference devices and browsers (OPEN-16), which can move the minimum iOS version from 18 to 17.
+7. Dojo-kun English is required by the content check (overriding a PRD working assumption); the owner confirms. The dojo-kun cloze uses the `romaji` field with English as the prompt; story 1.4 confirms the field name against the entry schema.

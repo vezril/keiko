@@ -1,8 +1,10 @@
-# Keiko architecture (HLD, 1.0, approved 2026-11-30)
+# Keiko architecture (HLD, 1.1, approved 2026-11-30, revised after readiness round 1)
 
 Phase 3 (Solutioning). Inputs: `docs/prd.md` (draft 0.2, section 7 "Resolved by the owner" overrides older text), `docs/product-brief.md`, `openspec/config.yaml`, `openspec/changes/white-belt-release-1/proposal.md`. Decisions are recorded as ADRs in `docs/adr/` (all Accepted by the owner, 2026-11-30). Facts about tools carry a source tag [S#] (list in section 14). Text tagged **[Reasoning]** is my inference, not a fetched fact.
 
 Everything here is a trade-off. The aim is the least-worst set for Keiko's actual drivers, not a best architecture.
+
+Revision 1.1 closes readiness-review findings on cloze and exam composition (section 5.6), FSRS configuration (section 7), the scenario step vocabulary (section 12), kata ordering windows in review (section 5.6), and records two planner assumptions (sections 6.4 and 7).
 
 ---
 
@@ -22,7 +24,7 @@ Supporting characteristics (kept to seven in total):
 |---|---|---|---|
 | 4 | Accessibility | NFR-010 to NFR-013 | WCAG 2.2 AA audit on web, VoiceOver and largest Dynamic Type pass on iOS, for the 6 key journeys. |
 | 5 | Durability and evolvability of progress (implicit) | FR-062, NFR-050, SM-6 | 0 progress-loss cases across app update, content update, schema migration (migration fixtures run in both languages). |
-| 6 | Buildability and testability by a coding agent (implicit, C-6) | C-6, brief "biggest risk" | Each capability is a story-sized unit. Logic is pure and runs under a headless test runner on each platform. At most 2 third-party runtime dependencies per app. |
+| 6 | Buildability and testability by a coding agent (implicit, C-6) | C-6, brief "biggest risk" | Each capability is a story-sized unit. Logic is pure and runs under a headless test runner on each platform. Runtime dependencies limited to an explicit per-platform allow-list: web react, react-dom, ts-fsrs; iOS swift-fsrs. |
 | 7 | Near-zero cost (implicit) | OPEN-12 working assumption | Recurring cost is the Apple Developer Program fee only [S7]; web hosting and CI at 0 CAD on free tiers. |
 
 Deliberately not driving: scalability, elasticity, availability. There is no server and no shared state, so these characteristics do not exist for this system. Saying so keeps us from paying for them. [Reasoning]
@@ -48,7 +50,7 @@ The domain logic is small and pure: lesson playback, answer grading, SRS schedul
 
 ### Recommendation: A, with three mitigations that make the duplication small
 
-1. **Precompute in the content build, not at runtime.** The build tool (one implementation, TypeScript) generates lessons, the exercise bank (distractors, option order, kata windows and shuffles) and the exam question pool. The apps only select and grade. There is no runtime random number generator; selection uses a specified FNV-1a 32-bit hash (section 6.3). This moves the most parity-sensitive logic (distractor choice, shuffles) out of the duplicated code.
+1. **Precompute in the content build, not at runtime.** The build tool (one implementation, TypeScript) generates lessons, the exercise bank (distractors, option order, cloze blanks, kata windows and shuffles) and the exam question pool. The apps only select and grade. There is no runtime random number generator; selection uses a specified FNV-1a 32-bit hash (section 6.3). This moves the most parity-sensitive logic (distractor choice, shuffles) out of the duplicated code.
 2. **Conformance vectors and shared acceptance scenarios** in `spec/` are consumed by both platforms (section 12). The TypeScript implementation is the reference. Vectors are generated from it and checked in.
 3. **Pure core, thin shell** on both sides, so the duplicated part is a small module with no UI imports. If the vectors keep failing (trigger in ADR-0001), fall back to B1 without redesigning the data model.
 
@@ -71,13 +73,13 @@ Distributed-computing fallacies are respected by not distributing: the only netw
 | `ContentStore` | Load the bundled package, verify `format`, `schemaVersion`, `contentVersion`, expose read-only queries. | content-model, offline |
 | `Catalog` | Belts, modules, items, requirements, module unlock rules. | content-model, lessons |
 | `LessonRunner` | Plays a precomputed lesson: present items, ask the practice questions, feedback, recap, resume snapshot. | lessons, kata-practice |
-| `Scheduler` | Wraps FSRS-6; pure `(state, grade, today) -> state`. | srs-review |
-| `ReviewQueue` | Picks due items, applies belt filter and session cap, handles same-session retry. | srs-review |
-| `ExamEngine` | Eligibility, question selection from the pool, scoring against content-defined rules, graduation decision. | belt-exam |
+| `Scheduler` | Wraps FSRS-6; pure `schedule(state or none, grade, today) -> state`. The library instance is built once at bootstrap by the shell and injected (section 7). | srs-review |
+| `ReviewQueue` | Picks due items, applies belt filter and session cap, handles same-session retry. Draws only questions whose `gradedItem` is non-null (section 5.6). | srs-review |
+| `ExamEngine` | Eligibility, question selection from the pool by section and type, scoring against content-defined rules, graduation decision. | belt-exam |
 | `ProgressStore` | Single-document store plus `Migrator`, `Exporter`, `Importer`. | progress |
 | `Shell` | Screens, navigation, accessibility, platform adapters (storage, clock, file picker, share). | all |
 
-Terms (glossary): see PRD section 2. Added here: **exercise bank** (precomputed questions), **conformance vector** (a language-neutral input and expected output pair), **content package** (the compiled single JSON file), **ledger** (list of every released stable ID).
+Terms (glossary): see PRD section 2. Added here: **exercise bank** (precomputed questions), **conformance vector** (a language-neutral input and expected output pair), **content package** (the compiled single JSON file), **ledger** (list of every released stable ID), **graded item** (the item whose SRS state a question answer updates; none for ordering questions).
 
 ### 3.1 C4 context
 
@@ -105,9 +107,9 @@ C4Container
   Person(student, "Student")
   Person(owner, "Owner")
   System_Boundary(repo, "Public monorepo (build time)") {
-    Container(src, "Content source", "YAML files + JSON Schema + id ledger", "Authored belts, modules, entries, kata, exam rules")
+    Container(src, "Content source", "YAML files + JSON Schema + id ledger + srs.yaml", "Authored belts, modules, entries, kata, exam rules, SRS parameters")
     Container(tool, "Content tool", "TypeScript CLI (Node)", "check, build, release: validates, precomputes exercise bank and lessons, emits one package and test fixtures")
-    Container(spec, "Conformance suite", "JSON vectors + JSON acceptance scenarios", "Shared by both platforms")
+    Container(spec, "Conformance suite", "JSON vectors, fixtures, acceptance scenarios, test IDs", "Shared by both platforms")
     Container(pkg, "Content package", "keiko-content.json", "Versioned, hashed, at most 5 MB")
   }
   System_Boundary(web, "Web quantum (static hosting)") {
@@ -140,10 +142,13 @@ Legend: Container = separately runnable or deployable unit; ContainerDb = data s
 ## 4. Repository layout (monorepo, C-4)
 
 ```
-content/            authored YAML, belts.yaml, schema/, id-ledger.yaml
+content/            authored YAML, belts.yaml, srs.yaml, schema/, id-ledger.yaml
 tools/content/      TypeScript CLI: check, build, release
 spec/vectors/       language-neutral vectors (JSON)
+spec/fixtures/      synthetic content packages and progress files used by vectors and scenarios;
+                    each progress fixture names the package it pairs with
 spec/acceptance/    scenarios traced to FR IDs (JSON, compiled from the PRD ACs)
+spec/test-ids.json  the test ID contract: one list used as data-testid on web and accessibilityIdentifier on iOS
 web/                React app, src/core is pure TypeScript (no DOM)
 ios/                Xcode project; KeikoCore Swift package (no UI imports); KeikoUITests
 docs/ openspec/
@@ -179,6 +184,7 @@ content/belts.yaml                 order of all seven belts, names EN/FR, colour
 content/belts/<belt>/belt.yaml     modules in order, requirements (FR-007), exam rules
 content/belts/<belt>/modules/NN-<slug>.yaml
 content/entries/vocab/<topic>.yaml, content/entries/dojo-kun.yaml, content/entries/kata/<kata>.yaml
+content/srs.yaml                   FSRS parameters copied into the package srs block (section 7)
 content/id-ledger.yaml             every released ID, with status active or retired (+ replacedBy)
 content/schema/*.json              JSON Schema, human-documented (FR-072)
 ```
@@ -188,12 +194,14 @@ content/schema/*.json              JSON Schema, human-documented (FR-072)
 Runs in CI on every pull request and locally. It reports by item and field. Rules:
 
 - Schema validity: required fields and types (FR-003, FR-005, FR-006), all text fields are strings.
-- Required languages: EN and FR on every shipped entry (dojo-kun English per OPEN-10 outcome).
+- Required languages: EN and FR on every shipped entry (dojo-kun English per OPEN-10 outcome; the owner is asked to confirm, since it overrides a PRD working assumption).
 - Unique stable IDs; valid cross-references; no dangling links.
 - Module positions unique and contiguous (FR-002). Kata steps contiguous with no duplicates (FR-006). Exactly 7 dojo-kun lines numbered 1 to 7 (FR-005). Belt order is a prefix of the canonical order (FR-001).
 - Verification: any `verification: unverified` entry fails the release check unless it has an explicit `waiver` string; waived entries are listed in the report (FR-004).
 - Lesson size 3 to 10 per lesson (FR-010).
-- Exam definition feasible: enough source items per section; guess-pass probability at most 1% (FR-045, section 8).
+- Exam definition feasible: enough source items per section and per type (section 5.6), `types` counts sum to `questions`, guess-pass probability at most 1% (FR-045, section 8).
+- Cloze feasibility: every dojo-kun line yields a blank and at least 3 distinct distractors (section 5.6).
+- SRS parameters: `content/srs.yaml` has `enableShortTerm: false` and empty `learningSteps` and `relearningSteps` (section 7), 21 weights.
 - Package size at most 5 MB (NFR-002).
 - ID ledger: no released ID disappears unless marked retired; no ID is renamed (FR-008).
 - Provenance: an entry marked `provenance: third-party` fails the release check (C-2).
@@ -201,10 +209,10 @@ Runs in CI on every pull request and locally. It reports by item and field. Rule
 
 ### 5.3 The build (one implementation)
 
-- Normalises to one JSON file `keiko-content.json`: `format`, `schemaVersion`, `contentVersion` (first 12 hex chars of SHA-256 over the canonical JSON excluding that field), `srs` parameters, belts, modules, items, kata, requirements, lessons, exercise bank, exam definition and pool.
+- Normalises to one JSON file `keiko-content.json`: `format`, `schemaVersion`, `contentVersion` (first 12 hex chars of SHA-256 over the canonical JSON excluding that field), `srs` parameters (from `content/srs.yaml`), belts, modules, items, kata, requirements, lessons, exercise bank, exam definition and pool.
 - **Lessons**: for a module of n items, the number of lessons is ceil(n / 8) with sizes as even as possible (n=9 gives 5 and 4; n=10 gives 5 and 5). Authors may override with an explicit `lessons:` list. A module with fewer than 3 items fails the check unless it carries an explicit single-lesson override (FR-010).
-- **Exercise bank**: for each vocabulary entry, at least 2 variants of each of 3 types (kanji to meaning, romaji to meaning, EN or FR to romaji; FR-012). Distractors are chosen deterministically: candidates from the same category (falling back to other categories), excluding homonyms and the answer, ranked by FNV-1a hash of `itemId:variant:candidateId`, top 3. Option order is precomputed. Dojo-kun: ordering question and one cloze per line. Kata: "what is move N" variants per step, and ordering questions for windows (whole kata and windows of 3 to 8 steps; exam uses at least 5 steps) with a precomputed shuffle that is never the identity (FR-020, FR-021).
-- **Lesson practice sequence** is precomputed as a list of question IDs. Wrong-answer requeue is the only runtime behaviour.
+- **Exercise bank**: for each vocabulary entry, at least 2 variants of each of 3 types (kanji to meaning, romaji to meaning, EN or FR to romaji; FR-012). Distractors are chosen deterministically: candidates from the same category (falling back to other categories), excluding homonyms and the answer, ranked by FNV-1a hash of `itemId:variant:candidateId`, top 3. Option order is precomputed. Dojo-kun and kata questions follow section 5.6.
+- **Lesson practice sequence** is precomputed as a list of question IDs. Wrong-answer requeue is the only runtime behaviour. Lesson practice may include ordering questions; they grade nothing in SRS.
 - Emits conformance fixtures (`spec/vectors/`) from the TypeScript reference.
 
 ### 5.4 Versioning and delivery to both apps
@@ -218,11 +226,52 @@ Runs in CI on every pull request and locally. It reports by item and field. Rule
 
 1. Add the belt to `content/belts.yaml` in canonical order (name EN/FR, colour, categories) and create `content/belts/<belt>/belt.yaml` plus module files.
 2. Add or reuse entries (new IDs only; earlier IDs stay valid so earlier-belt SRS review works, FR-032).
-3. Define the exam in `belt.yaml`: sections, question counts, options, minimums, pass mark, retake rule.
+3. Define the exam in `belt.yaml`: sections, question counts, types, options, minimums, pass mark, retake rule.
 4. Run the check; fix reported errors; open a pull request. The diff shows content paths only.
 5. Both apps pick it up at the next build. UI is generic: belt names, colours (always with a text label), category labels and exam rules all come from content.
 
 Limits, stated honestly: a new belt that stays within the three module types (vocabulary, dojo-kun, kata) and the existing exercise types needs no code. A genuinely new module or exercise type is a code change on both platforms plus new vectors. [Reasoning]
+
+### 5.6 Cloze and exam composition (closes readiness finding 2 and finding 7)
+
+This section is the single definition used by stories 1.4 (bank) and 7.1 (exam).
+
+**Cloze blank rule (dojo-kun).** Input is the line's `romaji` text, the recited form, shown with its English meaning as the prompt. [Reasoning: I have not seen the dojo-kun entry schema; story 1.4 confirms the field name.]
+1. Tokenise on single spaces and strip punctuation. Candidate tokens are those with at least 3 letters; if a line has none, every token is a candidate.
+2. Variant 1 blanks the longest candidate (first occurrence on a tie). Variant 2 blanks the second longest distinct candidate (first occurrence on a tie). A line with a single candidate has one variant.
+3. Authors may override per entry with `cloze: [tokenIndex, ...]` (content-defined; the check validates the indexes).
+
+**Cloze distractor rule.** Options are literal romaji tokens, not item references. Candidates are the tokens (stripped, lower case) of the other six lines, excluding any equal to the answer. Rank candidates by FNV-1a of `itemId:cloze:variant:candidate`, take the top 3 distinct, place the answer by the same hash rule as other questions (option order is precomputed). If fewer than 3 distinct candidates exist the check fails and the author adds `distractors: [..]` on the entry. The guess model (p = 0.25) assumes these are plausible; this is weaker than same-category vocabulary distractors, a stated limit. [Reasoning]
+
+**Question shapes** (the bank). Every question has `id`, `type`, `gradedItem` (item whose SRS state this answer updates, or `null`), and either an item-based or ordering form:
+
+```json
+{ "id": "q.voc.hiji-uchi.kanji-to-meaning.1", "type": "kanji-to-meaning", "item": "voc.hiji-uchi",
+  "gradedItem": "voc.hiji-uchi", "optionKind": "item",
+  "options": ["voc.hiji-uchi","voc.x","voc.y","voc.z"], "answer": 0 }
+
+{ "id": "q.dk.3.cloze.1", "type": "cloze", "item": "dk.3", "gradedItem": "dk.3",
+  "blank": 2, "optionKind": "text",
+  "options": ["token-a","token-b","token-c","token-d"], "answer": 1 }
+
+{ "id": "q.kata.ichi.window.04", "type": "ordering", "scope": "kata", "gradedItem": null,
+  "steps": ["ks.ichi.007","ks.ichi.005","ks.ichi.006","ks.ichi.008","ks.ichi.009"],
+  "answer": ["ks.ichi.005","ks.ichi.006","ks.ichi.007","ks.ichi.008","ks.ichi.009"] }
+```
+`optionKind` is `item` (options are item IDs, rendered by the app in the chosen language) or `text` (options are literal romaji strings). An ordering question has no `item`; its `steps` are shown in a precomputed shuffled order that is never the identity (FR-020, FR-021), and its score is all or nothing.
+
+**Bank contents per module type.**
+- Vocabulary: at least 2 variants of each of 3 types (section 5.3).
+- Dojo-kun: 2 cloze variants per line (1 where a line has a single candidate), plus 4 precomputed distinct, non-identity shuffles of the 7-line ordering question.
+- Kata: at least 2 "what is move N" variants per step (`type: move-n`, options are step item references), plus ordering questions for the whole kata and for windows of 3 to 8 steps (a window start and length per question, each with a non-identity shuffle).
+
+**Ordering and SRS (decision, finding 7).** Ordering questions, whether the dojo-kun lines or a kata window, never change any item's FSRS state: their `gradedItem` is `null`. They appear in lessons (practice) and in exams only, where they score as one question. The review queue draws only questions with a non-null `gradedItem`, so a kata step is reviewed through its "what is move N" variants and a dojo-kun line through its cloze variants. Kata steps do enter SRS (each `ks.` item); two kata of about 20 steps add about 40 reviewable items, which the session cap bounds (risk 16).
+
+**Exam section schema** (extends section 6.2):
+- `types: { <type>: <count> }` gives the number of questions of each type; the counts must sum to `questions`. For vocabulary the types are the three vocabulary types; where `types` is omitted the check applies an even spread with the remainder going to types in listed order.
+- `minSteps` (ordering types only, default 5) is the smallest window the exam may draw; the guess-pass check uses it as the worst case.
+- Selection per section and type: order the type's pool by `hash("exam:" + belt + ":" + k + ":" + questionId)` and take the first `count`, subject to: item-based types take at most one question per item (so 7 cloze from 7 lines means one per line); ordering windows must be distinct and must not share a start step; the dojo-kun ordering is one of its 4 shuffles.
+- Pool rule (check warns, does not fail): for each type, pool size at least 2 times its count, and at least 2 for a count of 1. This replaces the earlier per-section "2 times the question count" rule, which the dojo-kun section (8 questions, 8 source items) could never satisfy.
 
 ---
 
@@ -257,21 +306,37 @@ exam:
   passPct: 80
   retake: { requireMissedReview: true, cooldownHours: 0 }
   sections:
-    - { id: vocab,    source: vocab,    questions: 20, options: 4, minPct: 70 }
-    - { id: dojo-kun, source: dojo-kun, questions: 8,  options: 4, minPct: 75 }
-    - { id: kata,     source: kata,     questions: 10, options: 4, minPct: 70 }
+    - { id: vocab,    source: vocab,    questions: 20, options: 4, minPct: 70,
+        types: { kanji-to-meaning: 7, romaji-to-meaning: 7, meaning-to-romaji: 6 } }
+    - { id: dojo-kun, source: dojo-kun, questions: 8,  options: 4, minPct: 75,
+        types: { cloze: 7, ordering: 1 } }
+    - { id: kata,     source: kata,     questions: 10, options: 4, minPct: 70, minSteps: 5,
+        types: { move-n: 6, ordering: 4 } }
+```
+```yaml
+# content/srs.yaml (see section 7 for why each value is pinned)
+algorithm: fsrs-6
+requestRetention: 0.9
+maximumInterval: 365
+enableFuzz: false
+enableShortTerm: false
+learningSteps: []
+relearningSteps: []
+weights: [ ...21 numbers, generated once from the pinned reference library's FSRS-6 preset and committed... ]
 ```
 The compiled package has the same entities as keyed maps (`items`, `modules`, `belts`, `kata`, `bank`, `lessons`, `exam`), plus:
 ```json
 { "format": "keiko-content", "schemaVersion": 1, "contentVersion": "9f2c1a7b04de",
   "srs": { "algorithm": "fsrs-6", "requestRetention": 0.9, "maximumInterval": 365,
-           "enableFuzz": false, "weights": ["21 values copied from the pinned reference library"] } }
+           "enableFuzz": false, "enableShortTerm": false,
+           "learningSteps": [], "relearningSteps": [],
+           "weights": ["21 values copied from content/srs.yaml"] } }
 ```
-Question shape: `{ "id": "q.voc.hiji-uchi.k2m.1", "type": "kanji-to-meaning", "item": "voc.hiji-uchi", "options": ["voc.hiji-uchi","voc.x","voc.y","voc.z"], "answer": 0 }`. Options are item references; the app renders the field and language. This keeps one bank for any UI-language decision (OPEN-05).
+Question shapes are defined in section 5.6. Options for item-based questions are item references; the app renders the field and language. This keeps one bank for any UI-language decision (OPEN-05).
 
 ### 6.3 Selection hash (the only "randomness")
 
-FNV-1a 32-bit over UTF-8 bytes. Exam questions for attempt k of a belt are the pool ordered by `hash("exam:" + belt + ":" + k + ":" + questionId)`, taking one question per item per section, then per-section type spread rules. Review variant for an item is `reviewCount mod variants`. Same inputs give the same questions on both platforms and make every test reproducible. Retakes differ because `k` increases.
+FNV-1a 32-bit over UTF-8 bytes. Exam questions for attempt k of a belt are chosen per section and per type as in section 5.6, ordered by `hash("exam:" + belt + ":" + k + ":" + questionId)`. Review variant for an item is `reviewCount mod variants`, over the item's questions with a non-null `gradedItem`. Same inputs give the same questions on both platforms and make every test reproducible. Retakes differ because `k` increases.
 
 ### 6.4 Progress (on device)
 
@@ -294,6 +359,7 @@ One JSON document, identical on both platforms and identical to the export forma
 ```
 Notes:
 - Dates are local calendar dates (`YYYY-MM-DD`); the scheduler takes `today` as an input. No device ID, no timestamps beyond dates, no identifiers (NFR-020).
+- **When an item is learned (planner assumption, now a rule).** An item becomes learned when the lesson that contains it finishes, not when the item is first shown and not on a per-answer basis. At that moment each item in the lesson gets `learned` set to the finish date and its initial SRS state (section 7). A lesson abandoned part way, or discarded after a content update, learns nothing. Lesson-answer correctness does not affect this.
 - Module completion is derived, not stored: a module is complete when every item in it is `learned`. This avoids storing lesson IDs and makes content edits safe.
 - `inProgress` snapshots record the question IDs and `contentVersion`; if the version differs on open they are discarded (answered items are already saved, so no progress is lost; FR-015 loses only a mid-lesson position after a content update).
 - The `fsrs` block carries the algorithm in `settings`/schema notes (`fsrs-6`) so a future change of algorithm is a migration.
@@ -314,16 +380,50 @@ Two independent kinds, both pure functions with shared fixtures in `spec/vectors
 | Model | Interval 1 day, 6 days, then previous interval times E-factor; E-factor starts at 2.5, floor 1.3; quality 0 to 5; below 3 restarts the sequence and leaves E-factor unchanged [S5] | Per item state: difficulty, stability, retrievability; interval chosen from a desired retention; FSRS-6 uses 21 weights; the project's current version is FSRS-7 with 34 parameters [S1][S2][S4] |
 | Fit with binary grading | Poor. We can grade only correct or wrong (multiple choice). With q fixed at 4 for correct, E-factor never moves, so every item follows 1, 6, 15, 38 days. [Reasoning] | Good. Again and Good drive difficulty and stability per item, so weak items grow slower. |
 | Needs tuning data | None | Defaults only; optimisation needs review history and tooling we will not have. Defaults are population-fitted to other learners and cards, so the retention gain for this content is unproven. [Reasoning] |
-| Implementations | Trivial (about 15 lines), exact parity | Libraries exist: ts-fsrs (MIT, supports FSRS 3 to 7, defaults to FSRS-7) [S3]; swift-fsrs (MIT, FSRS-5 and FSRS-6, iOS 14 or later) [S4] |
+| Implementations | Trivial (about 15 lines), exact parity | Libraries exist: ts-fsrs (MIT, defaults to FSRS-7, v6 needs Node 24 or later) [S3][S18]; swift-fsrs (MIT, FSRS-5 and FSRS-6) [S4][S19] |
 | Parity risk | Negligible | Medium: the two libraries default to different FSRS versions. Floating-point results can differ in the last bits. |
 | Meets FR-031 a to d | Yes | Yes (verified by vector properties) |
 
-**Recommendation: FSRS-6, weights and parameters stored in the content package** (`srs` block), binary grading (wrong = Again, right = Good). No response-time grading (it would add nondeterminism and penalise slower or assistive-technology users [Reasoning]). Fuzz disabled so scheduling is deterministic.
+**Recommendation: FSRS-6, weights and parameters stored in the content package** (`srs` block, authored in `content/srs.yaml`), binary grading (wrong = Again, right = Good). No response-time grading (it would add nondeterminism and penalise slower or assistive-technology users [Reasoning]). Fuzz disabled so scheduling is deterministic.
 
-**How parity of scheduling is guaranteed:**
+### 7.1 Whole-day intervals: short-term scheduling is off (closes readiness finding 3)
+
+Keiko schedules in whole days from calendar dates. A library that applies minute-scale learning steps (for example 1 minute then 10 minutes) would give a new card graded Good a `due` of minutes, which contradicts FR-031, story 2.3 and the date-only progress document. So both platforms pin: short-term scheduling off, learning steps empty, relearning steps empty, fuzz off, FSRS-6 weights passed explicitly.
+
+What was fetched and what was not:
+
+| Setting (package key) | ts-fsrs v6 [S18] | swift-fsrs [S19] |
+|---|---|---|
+| Short-term on/off (`enableShortTerm`) | Option `enableShortTerm` exists (README example sets it true). Default not stated in the README. | Not mentioned in the fetched README. Name and existence **unconfirmed**. |
+| Learning steps (`learningSteps`) | `learningSteps` (example `['1m','10m']`). Default **unconfirmed** (believed 1m and 10m). | `learningSteps` (example `["1m","10m"]`), documented as configurable with FSRS-6. Default not stated. |
+| Relearning steps (`relearningSteps`) | `relearningSteps` (example `['10m']`). Default **unconfirmed**. | `relearningSteps` (example `["10m"]`). Default not stated. |
+| Fuzz (`enableFuzz`) | `enableFuzz` (example false). Default **unconfirmed** (we always set it). | Not mentioned in the fetched README. **Unconfirmed**. |
+| Retention (`requestRetention`) | named `desiredRetention` in v6. | `requestRetention` per ADR text; not shown in the fetched README. **Unconfirmed**. |
+| Maximum interval | `maximumInterval` (example 36500). | Not mentioned in the fetched README. **Unconfirmed**. |
+| Weights | `weights` (omit to use the preset for the selected version). | `w` (21 weights is FSRS-6, `FSRSDefaults.defaultWv6`). With `w` omitted the 19-weight FSRS-5 setup is used, so FSRS-6 weights must be passed explicitly. |
+| Selecting FSRS-6 | `DefaultScheduler()` defaults to FSRS-7; the option that selects version 6 is **unconfirmed** (the README mentions a `version` option when omitted). | Choose by passing 21 weights. |
+
+The package keys are Keiko's own camelCase names; each wrapper maps them to the library's option names, so a library rename is a one-file change.
+
+Because the defaults and the effect of empty steps are not confirmed, the proof is a conformance vector, not an assumption: for a new card graded Good, `due` must be at least 1 day after `last` (and for any first-answer review likewise). The wrapper does not clamp or repair; if the vector fails on either platform, the configuration is wrong. If a library cannot be configured to whole days at all, the ADR-0005 fallback applies (vendor the code, or SM-2).
+
+### 7.2 Async construction and the pure Scheduler
+
+ts-fsrs v6 examples build the default scheduler with `await DefaultScheduler()`, so construction is asynchronous; the calls to create a card, preview and review appear without `await`, so scheduling looks synchronous (the README does not state this explicitly) [S18]. swift-fsrs calls are synchronous and throwing (`try fsrs.next(card:now:grade:)`), and the `FSRS` instance is immutable and Sendable [S19].
+
+Wrapping rule: the shell builds the library scheduler once at bootstrap (an `await` on web, a plain initialiser on iOS) from the package `srs` block and injects it into the `Scheduler` component. The core function stays `schedule(state or none, grade, today) -> state`, where `none` means a brand new card. If the pinned ts-fsrs review call proves to be asynchronous, only the web `Scheduler` return type becomes a promise; the vectors, the state shape and the Swift side are unchanged.
+
+### 7.3 Initial state and the interval rule
+
+- **Initial SRS state (planner assumption, now a rule):** a new card graded Good on its `learned` date, that is `schedule(none, Good, learnedDate)`. It ignores how the student answered during the lesson. [Reasoning: lesson practice is requeue-until-right, so its correctness carries little signal.] Story 4.1 vectors start from this.
+- **Wrong-answer rule (rewording of FR-031 AC2 and story 2.3 AC-4):** a wrong answer gives an interval that is not longer than the previous interval, and strictly shorter when the previous interval is above 1 day. It is also never longer than the interval a correct answer would give from the same state. Equality is allowed for same-day reviews, for "practise anyway" reviews of items not yet due, and when the previous interval is 1 day, where "shorter" cannot exist in whole days. [Reasoning: FSRS-6 sets the post-lapse stability at no more than the prior stability; the strict part could still tie after rounding, so story 4.1 checks it against the pinned library and, if a tie occurs, relaxes the rule to equality rather than altering the algorithm.]
+- In a review session a wrong item is asked again once more, but only the first answer is scheduled (ADR-0005).
+
+### 7.4 How parity of scheduling is guaranteed
+
 - Both apps wrap the library behind one `Scheduler` interface and feed it local dates as UTC midnight, so time of day and time zone cannot differ. Intervals are whole days.
-- Both apps are configured from the same package `srs` block, so a library default (FSRS-7 in ts-fsrs) can never be used by accident.
-- Conformance vectors: at least 200 generated review sequences (grade lists with dates, including same-day relearning and long gaps) with expected state after each step from the TypeScript reference. Pass rule: `due` and interval identical; difficulty and stability within 1e-9 relative. Property tests for FR-031 a to d run on both sides.
+- Both apps are configured from the same package `srs` block, so a library default (FSRS-7 in ts-fsrs, FSRS-5 weights in swift-fsrs) can never be used by accident.
+- Conformance vectors: at least 200 generated review sequences (grade lists with dates, including a first Good review, same-day relearning and long gaps) with expected state after each step from the TypeScript reference. Pass rule: `due` and interval identical; difficulty and stability within 1e-9 relative. Property tests for FR-031 a to d run on both sides.
 - Library versions are pinned exactly. A version bump must pass the vectors unchanged.
 
 Fallback trigger: if the Swift wrapper cannot meet the vectors after one corrective cycle, or either library is unmaintained, vendor the MIT-licensed code or switch to SM-2 (a Scheduler swap plus a progress migration).
@@ -332,29 +432,31 @@ Fallback trigger: if the Swift wrapper cannot meet the vectors after one correct
 
 ## 8. Exam construction (ADR-0008)
 
-Option C (owner decision). Content-defined (FR-041, FR-043); the values below are proposed defaults for the white belt.
+Option C (owner decision). Content-defined (FR-041, FR-043); the values below are proposed defaults for the white belt. Composition rules (types, blank rule, pool rule) are in section 5.6.
 
 | Section | Questions | Options | Minimum | Content |
 |---|---|---|---|---|
-| Vocabulary | 20 | 4 | 14 correct (70%) | Kanji to meaning, romaji to meaning, EN/FR to romaji over the belt's vocabulary |
-| Dojo-kun | 8 | 4 (cloze); ordering of 7 lines | 6 correct (75%) | 7 cloze (one per line) plus 1 ordering of the 7 lines |
-| Kata | 10 | 4 (move N); ordering of at least 5 steps | 7 correct (70%) | 6 "what is move N", 4 ordering windows |
+| Vocabulary | 20 | 4 | 14 correct (70%) | Kanji to meaning 7, romaji to meaning 7, meaning to romaji 6, over the belt's vocabulary |
+| Dojo-kun | 8 | 4 (cloze); ordering of 7 lines | 6 correct (75%) | `types: cloze 7, ordering 1`: 7 cloze (one per line) plus 1 ordering of the 7 lines |
+| Kata | 10 | 4 (move N); ordering of at least 5 steps | 7 correct (70%) | `types: move-n 6, ordering 4`: 6 "what is move N", 4 ordering windows |
 
 - Total 38 questions. **Pass mark 80% overall** (31 of 38 correct, since 30 of 38 is 78.9%) **and every section at or above its minimum.** At about 12 seconds a question the exam takes about 8 minutes [Reasoning], close to the SM-3 median-session ceiling of 10 minutes; counts are content values, so they can shrink.
-- **Retake rule (proposed):** unlimited retakes, no clock cooldown (avoids time-zone and clock-change differences between platforms), but the student must first complete a practice pass over the items missed in the last attempt (`requireMissedReview`). Questions differ per attempt via the attempt number in the selection hash (section 6.3).
-- Source: only the belt's own items (FR-044). Pool per section must be at least the question count; the check warns below 2 times to keep retakes varied.
+- **Retake rule (proposed):** unlimited retakes, no clock cooldown (avoids time-zone and clock-change differences between platforms), but the student must first complete a practice pass over the items missed in the last attempt (`requireMissedReview`). Questions differ per attempt via the attempt number in the selection hash (section 6.3); the dojo-kun section varies through its 2 cloze variants per line and its 4 ordering shuffles.
+- Source: only the belt's own items (FR-044). Pool rule per type as in section 5.6 (the check warns below 2 times the type's count).
 - Eligibility: all modules of the belt complete (FR-040). R1a content sets `exam.enabled: false` because the kata section cannot be built until kata modules exist.
 
 **Guess-pass probability (FR-045).** Model: independent uniform random guesses. Per-question success: 1/options for multiple choice; 1/k! for ordering k steps (at least 1/120 for 5 steps, 1/5040 for the 7 dojo-kun lines).
 
-Passing requires every section minimum, so the pass probability is at most that of any single section. Hand calculation, to be re-verified by the exact test in the content check [Reasoning]:
+Passing requires every section minimum and the overall mark, so the pass probability is at most that of any single section. The first hand calculation below is deliberately conservative and is **a loose upper bound, not an expected value**:
 
-- Vocabulary, X ~ Binomial(20, 0.25), P(X >= 14) = P(14) + ... = 2.57e-5 + 3.43e-6 + 3.6e-7 + 2.8e-8 + ... = about **2.95e-5 (0.003%)**.
-- Dojo-kun, treating the ordering question as p = 0.25 (conservative), Binomial(8, 0.25), P(X >= 6) = 3.85e-3 + 3.66e-4 + 1.5e-5 = about **4.2e-3**.
-- Kata, treating all 10 as p = 0.25 (conservative), P(X >= 7) = 3.09e-3 + 3.86e-4 + 2.9e-5 + 1e-6 = about **3.5e-3**.
-- Sections are independent, so overall is at most about 2.95e-5 x 4.2e-3 x 3.5e-3 = **about 4e-10**, and at most 2.95e-5 even by the loosest bound. The target of at most 1% holds by a wide margin, even for each section alone.
+- Vocabulary, X ~ Binomial(20, 0.25), P(X >= 14) = about **2.95e-5 (0.003%)** (exact value used by the check: 2.951e-5).
+- Dojo-kun, conservative bound treating the ordering question as p = 0.25, Binomial(8, 0.25), P(X >= 6) = about **4.2e-3**.
+- Kata, conservative bound treating all 10 as p = 0.25, P(X >= 7) = about **3.5e-3**.
+- Multiplying these gives **about 4e-10**. This figure is a loose upper bound: it treats every ordering question as a one-in-four guess and ignores the overall 31 of 38 rule.
 
-The content check recomputes the exact joint probability by dynamic programming (heterogeneous per-question probabilities, section minimums, overall mark) and fails a belt above 1%. Caveat: real students can eliminate implausible distractors, so the 1% is a model bound; the distractor rule (same category) is what keeps the model honest.
+**Exact joint value (what the check computes).** With the real per-question probabilities (ordering of the 7 dojo-kun lines at 1/5040, kata windows at 1/120), the section values are about 2.951e-5 (vocabulary), 1.3e-3 (dojo-kun) and 9.9e-6 (kata), and the joint probability including every section minimum and the 31-of-38 overall mark is about **4.5e-17**. The independent readiness review computed this exact value, and I re-derived the three section figures by hand and agree within rounding. The product of the three section probabilities alone, ignoring the overall mark, is about 3.8e-13 [Reasoning]. Implementers must treat the content check's dynamic-programming result as authoritative; the 4e-10 figure is never a test expectation. All of these sit far below the 1% target.
+
+The content check recomputes the exact joint probability by dynamic programming (heterogeneous per-question probabilities, section minimums, overall mark) and fails a belt above 1%. Caveat: real students can eliminate implausible distractors, so the 1% is a model bound; the distractor rules (same category for vocabulary, tokens of other lines for cloze) are what keep the model honest.
 
 ---
 
@@ -397,7 +499,7 @@ Recommendation: TestFlight for the R1a pilot; App Store at R1b. Both need the Ap
 - Imported files are untrusted input: JSON only, schema-validated, size-capped, no executable content.
 - Guideline 2.5.2 forbids downloading code that changes app features [S9]. We only ever bundle or fetch data (content JSON), never code. [Reasoning: bundled content is data, not code]
 - Public repo hygiene (NFR-060): secret scanning in CI, no private paths, no personal data; signing material and App Store credentials live in CI secrets only. Provenance flag blocks third-party text (C-2).
-- Supply chain: at most 2 runtime dependencies per app; versions pinned; lockfiles committed. [Reasoning]
+- Supply chain: runtime dependencies limited to an explicit allow-list per platform (web: react, react-dom, ts-fsrs; iOS: swift-fsrs); versions pinned; lockfiles committed. Adding a runtime dependency needs an ADR. [Reasoning]
 - Fitness functions: a Playwright test fails on any request to a different origin or any non-GET request; an iOS CI grep fails on `URLSession` or analytics imports.
 
 ---
@@ -405,9 +507,22 @@ Recommendation: TestFlight for the R1a pilot; App Store at R1b. Both need the Ap
 ## 12. Parity governance (ADR-0007)
 
 - **Conformance vectors** (`spec/vectors/`): SRS sequences, selection (content fixture + progress + date + attempt number gives question IDs), exam scoring and graduation decisions, migration input and output, import validation cases. Generated from the TypeScript reference; both platforms consume them in their unit-test runners (Vitest, XCTest).
-- **Acceptance scenarios** (`spec/acceptance/`): each scenario cites FR IDs and is written in a small fixed step vocabulary (launch with fixture content, today, and progress; tap by test ID; expect text by test ID; export progress and compare). The content tool compiles them to JSON; Playwright drives the web app, XCUITest drives iOS from the same JSON. This is "one shared acceptance suite" (NFR-040).
-- **Test ID contract**: one list of identifiers used as `data-testid` on web and `accessibilityIdentifier` on iOS.
-- **Clock and fixtures**: test builds accept a `today` override and a fixture progress file at launch; the override is excluded from release builds. [Reasoning]
+- **Fixtures** (`spec/fixtures/`): synthetic content packages and progress files. Each progress fixture names the content package it pairs with, so a scenario's `launch` is unambiguous. The fixture family itself is defined by story 1.2 (readiness finding 1, planner-owned).
+- **Acceptance scenarios** (`spec/acceptance/`): each scenario cites FR IDs and is written in a small fixed step vocabulary, compiled by the content tool to JSON; Playwright drives the web app, XCUITest drives iOS from the same JSON. This is "one shared acceptance suite" (NFR-040).
+
+  | Step | Meaning | Playwright (web) | XCUITest (iOS) |
+  |---|---|---|---|
+  | `launch package <fixture> progress <fixture> today <date>` | Start from a clean slate with the named package, progress file and clock | New browser context, seed storage and clock override, open the app | Terminate, reset the app container, launch with fixture launch arguments |
+  | `relaunch [kill]` | Restart the app keeping stored progress; `kill` skips any orderly shutdown (resume and forced-kill scenarios) | Close the page and open a new one in the same browser context (storage persists); `kill` closes without letting handlers run | `terminate()` then `launch()` without the reset argument; `kill` is the same, since terminate gives no shutdown callback |
+  | `set-network on|off` | Toggle connectivity (offline study) | `context.setOffline(...)`, then reload where the scenario says so | The iOS app makes no requests, so the step is a no-op there and the offline guarantee rests on the CI grep for `URLSession` and on the scenario passing with airplane-mode-equivalent isolation [Reasoning] |
+  | `import file <fixture>` | Import a progress file | `setInputFiles` on the import control's test ID | Test builds expose a launch hook that feeds the named fixture to the same importer entry point; the system file picker is out of process and covered by a manual check [Reasoning] |
+  | `confirm` | Accept the open confirmation (import replaces progress, retake, discard) | Click the element with test ID `dialog.confirm` | Tap the element with identifier `dialog.confirm` |
+  | `set-today <date>` | Move the clock (due dates, streaks, cooldown-free retakes) | Update the clock override and reload the screen state | Relaunch with the new clock argument, keeping progress |
+  | `tap <test-id>`, `expect-text <test-id> <text>`, `export-compare <fixture>` | As before | Locator by `data-testid`; compare downloaded export | Element by identifier; compare the shared export |
+
+  Review with a session cap needs no new step: `settings.sessionSize` comes from the progress fixture.
+- **Test ID contract**: one list in `spec/test-ids.json` used as `data-testid` on web and `accessibilityIdentifier` on iOS. A unit test on each platform fails if an ID in the list is missing from its screens.
+- **Clock and fixtures**: test builds accept a `today` override, a fixture progress file and the import hook at launch; all three are excluded from release builds. [Reasoning]
 - **Allowed differences** (navigation idioms, gestures) are listed in the release notes (NFR-040).
 - **Ordering interaction**: tap-to-place (select a step to append, remove to undo), not drag and drop, so it is operable by VoiceOver, keyboard and touch (NFR-010, NFR-013). WCAG 2.2 expects a non-drag alternative. [Reasoning]
 
@@ -424,16 +539,18 @@ Score = likelihood x impact (L=1, M=2, H=3), max 9.
 | 3 | TS and Swift logic drift breaks parity | M | H | 6 | Precomputed bank, vectors, shared scenarios, CI gates; trigger to B1 (ADR-0001). |
 | 4 | Web progress evicted by iOS Safari | M | H | 6 | `persist()`, install and export hints, point iOS users to native app (section 9). |
 | 5 | Drag-and-drop or colour-only feedback breaks accessibility | M | H | 6 | Tap-to-place ordering; text or icon with colour; axe audit plus manual VoiceOver pass in the suite. |
-| 6 | FSRS library divergence (FSRS-7 default in ts-fsrs, FSRS-5/6 in swift-fsrs) or abandoned library | M | M | 4 | Weights in package, exact pin, vectors, vendor or SM-2 fallback. |
+| 6 | FSRS library divergence (FSRS-7 default in ts-fsrs, FSRS-5 weights default in swift-fsrs), unconfirmed short-term defaults, or abandoned library | M | M | 4 | Weights and short-term settings pinned in `content/srs.yaml`, exact pin, first-review whole-day vector, vendor or SM-2 fallback. |
 | 7 | Stable-ID discipline broken, progress orphaned | M | H | 6 | ID ledger check in CI; retired map with `replacedBy`. |
 | 8 | Migration bug loses progress (SM-6 target is 0) | L | H | 3 | Migration fixtures in both languages; `progress.bak`; export prompt before major updates; newer-than-app progress is never opened. |
 | 9 | Stale or mixed content versions on web (service worker) | M | M | 4 | Hash in cache name; apply updates at next launch; release gate on hash equality. |
 | 10 | TestFlight builds expire after 90 days; App Review delay; Apple enrolment friction | M | M | 4 | Plan builds per 90 days during pilot; submit to App Store at R1b; enrol early. |
 | 11 | Third-party text or syllabus rights issue in a public repo (C-2, OPEN-06) | L | H | 3 | Provenance flag; owner confirms; licence decision (design.md open questions). |
-| 12 | Exam too long or pool too small | L | M | 2 | Counts are content values; check warns when pool is under 2 times the question count. |
+| 12 | Exam too long or pool too small | L | M | 2 | Counts are content values; check warns per type when the pool is under 2 times the type's count. |
 | 13 | Japanese rendering or screen readers read romaji as English (NFR-012) | M | M | 4 | `lang` tagging on web, accessibility language on iOS, 10-entry manual check. |
 | 14 | Hosting terms change or the app is monetised later | L | L | 1 | Static files move to Cloudflare Pages unchanged. |
 | 15 | iOS CI cost or runner availability | L | M | 2 | Run XCUITest on a local Mac as a fallback; keep the iOS suite short. |
+| 16 | Kata steps add about 40 reviewable items, lengthening daily review | M | M | 4 | Session cap (`sessionSize`), belt filter, ordering windows excluded from SRS (section 5.6); revisit if the pilot reports review fatigue. |
+| 17 | Dojo-kun cloze is weak: only 6 other lines supply distractors, so students can eliminate by elimination of unrelated words | M | L | 2 | Author overrides (`distractors:`), per-section minimum, guess-pass check; revisit after the pilot. |
 
 ---
 
@@ -457,10 +574,12 @@ Fetched sources:
 - [S15] WebKit ITP 7-day rule: https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
 - [S16] Vite guide (Vite 8; Node 20.19+ or 22.12+): https://vite.dev/guide/
 - [S17] vite-plugin-pwa (uses Workbox): https://vite-pwa-org.netlify.app/guide/
+- [S18] ts-fsrs package README (round 1 revision): https://raw.githubusercontent.com/open-spaced-repetition/ts-fsrs/main/packages/fsrs/README.md
+- [S19] swift-fsrs README (round 1 revision): https://raw.githubusercontent.com/open-spaced-repetition/swift-fsrs/main/README.md
 
-Facts used: FSRS-7 is the project's latest version (34 parameters), FSRS-6 uses 21 weights per swift-fsrs, ts-fsrs v6 needs Node 24 or later [S1][S3][S4]. iOS 26 ran on 79% of all devices and 86% of devices from the last four years as of 7 June 2026 [S10].
+Facts used: FSRS-7 is the project's latest version (34 parameters), FSRS-6 uses 21 weights per swift-fsrs, ts-fsrs v6 needs Node 24 or later and defaults to FSRS-7 [S1][S3][S4][S18]. iOS 26 ran on 79% of all devices and 86% of devices from the last four years as of 7 June 2026 [S10]. ts-fsrs v6 option names `enableShortTerm`, `learningSteps`, `relearningSteps`, `enableFuzz`, `desiredRetention`, `maximumInterval`, `weights`, and `await DefaultScheduler()` for construction [S18]. swift-fsrs `FSRSParameters(w:, learningSteps:, relearningSteps:)`, FSRS-5 weights when `w` is omitted, synchronous throwing `next` and `repeat`, immutable Sendable `FSRS` [S19].
 
-Not verified (treat as assumptions): SwiftData minimum iOS (the fetched page had no content; we avoid SwiftData anyway); whether ts-fsrs disables fuzz by default (we set it explicitly); vite-plugin-pwa support for Vite 8 (page does not state it); free macOS runner minutes on public repos; JavaScriptCore behaviours cited in the B1 column; WCAG 2.5.7 text; file picker and share APIs on iOS.
+Not verified (treat as assumptions): the defaults of `enableShortTerm`, `learningSteps` and `relearningSteps` in both libraries (neither README states them; the "1m and 10m" default is a belief); the name and existence of `enableShortTerm` in swift-fsrs, and swift-fsrs names for retention, maximum interval and fuzz; what empty learning steps do to a new card graded Good (proven by the first-review vector, not by reading); the ts-fsrs v6 option that selects FSRS-6; whether ts-fsrs review calls are synchronous (examples suggest so; the README does not say); the swift-fsrs and ts-fsrs source files, which I tried and could not fetch (404); SwiftData minimum iOS (the fetched page had no content; we avoid SwiftData anyway); vite-plugin-pwa support for Vite 8 (page does not state it); free macOS runner minutes on public repos; JavaScriptCore behaviours cited in the B1 column; WCAG 2.5.7 text; file picker and share APIs on iOS; the dojo-kun entry field used for cloze (`romaji`).
 
 ## 15. ADR index
 
