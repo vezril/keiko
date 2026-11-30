@@ -13,7 +13,7 @@ As a project owner, I want the iOS app submitted to the App Store with an accura
 - AC-6: Given the web deploy and the App Store build, when the release gate runs, then the equal `contentVersion` check passes before submission.
 
 ## Tasks / Subtasks
-- [ ] Add the App Store upload workflow reusing the signing secrets from story 4.5 (AC: 1, 6)
+- [ ] Add the App Store upload workflow reusing the signing secrets from story 4.6 (AC: 1, 6)
 - [ ] Complete the privacy details, policy URL and justification in the release checklist (AC: 2)
 - [ ] Record the guideline 4.2 and 2.5.2 review (AC: 3)
 - [ ] Record the age rating and price decisions with the owner (AC: 4)
@@ -21,7 +21,7 @@ As a project owner, I want the iOS app submitted to the App Store with an accura
 
 ## Dev Notes
 - Traces: FR-060, FR-073, NFR-020, NFR-023, NFR-041.
-- Depends on story 8.1 and on story 4.5 (signing and App Store Connect access). Owner dependency: Apple Developer Program enrolment, App Store Connect access, and decisions on audience (OPEN-07) and cost (OPEN-12). Actual App Review timing is outside our control and can slip R1b; submit as early as the gate allows.
+- Depends on story 8.1 and on story 4.6 (signing and App Store Connect access). Owner dependency: Apple Developer Program enrolment, App Store Connect access, and decisions on audience (OPEN-07) and cost (OPEN-12). Actual App Review timing is outside our control and can slip R1b; submit as early as the gate allows.
 - Everything that needs a human click in App Store Connect is a checklist item for the owner; the agent prepares the build, the text and the evidence.
 - Keep the review notes plain: no login, offline, no data collected, content is bundled data.
 

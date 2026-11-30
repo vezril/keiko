@@ -12,18 +12,18 @@ As a project owner, I want a release check that blocks unverified entries, third
 - AC-5: Given an entry whose French text was edited but whose ID is unchanged, when the release check runs, then it passes (FR-008: text edits never change IDs).
 - AC-6: Given a module of 2 items with no explicit `lessons` list, when the check runs, then it fails; given a one-lesson override, when the check runs, then it passes; given an override lesson of 11 items, when the check runs, then it fails.
 - AC-7: Given a belt with `exam.enabled: false`, when the release check runs, then no exam pool or guess-pass rule is applied to that belt.
-- AC-8: Given the synthetic good fixture, when `tools/content release` runs, then it exits 0 and runs every rule of `check` as well.
+- AC-8: Given the `base` and `two-belt` fixture trees, when `tools/content release` runs on each, then it exits 0 and runs every rule of `check` as well.
 
 ## Tasks / Subtasks
 - [ ] Add `verification`, `waiver` and `provenance` handling and the `release` command with a readable report (AC: 1, 2, 3, 8)
 - [ ] Implement the ID ledger: the file format (`active` or `retired`, optional `replacedBy`), the append-only comparison and its tests (AC: 4, 5)
 - [ ] Implement the lesson-size rule and the `lessons:` override schema (AC: 6)
 - [ ] Make belt-level rules conditional on `exam.enabled` and test the disabled case (AC: 7)
-- [ ] Add seeded bad fixtures for each new rule to the corpus from story 1.2 (AC: 1, 3, 4, 6)
+- [ ] Add seeded bad fixtures for each new rule to the corpus from story 1.2 and document the new properties in `docs/content-schema.md` (AC: 1, 3, 4, 6)
 
 ## Dev Notes
 - Traces: FR-004, FR-008, FR-010, FR-071; constraint C-2 (no copied third-party content), NFR-060.
-- Depends on story 1.2 (schema, loader, corpus).
+- Depends on story 1.2 (schema, loader, corpus, the `base` and `two-belt` fixture trees).
 - The ledger lives in `content/id-ledger.yaml`: every released ID with `status: active` or `retired` and optional `replacedBy`. A released ID may never disappear or be renamed. New IDs are appended by the owner or by `release` when it is run with an explicit flag; never silently.
 - Unverified entries fail only the release check, not the everyday `check`, so the owner can commit work in progress.
 - Lesson size 3 to 10 (the build's default split is in story 1.4); a module with fewer than 3 items needs an explicit single-lesson override.

@@ -1,4 +1,4 @@
-# Story 2.5: Web: offline operation and privacy fitness checks
+# Story 2.6: Web: offline operation and privacy fitness checks
 Status: ready-for-dev
 
 ## Story
@@ -18,16 +18,17 @@ As a student, I want the web app to work with no network after the first load, s
 - [ ] Build the first-load-offline message with retry (AC: 2)
 - [ ] Implement update-at-next-launch and the in-lesson guard (AC: 4)
 - [ ] Write the Playwright offline test (airplane mode through a lesson and a review) (AC: 1)
-- [ ] Write the privacy fitness test that fails on any foreign-origin or non-GET request (AC: 5)
+- [ ] Write the privacy fitness test that fails on any foreign-origin or non-GET request, and make the scenario runner of story 4.2 able to apply it to every run (AC: 5)
 - [ ] Add timed load tests and the size check to CI (AC: 6, 7)
 
 ## Dev Notes
 - Traces: FR-060, FR-061, FR-062, NFR-001, NFR-002, NFR-003, NFR-005, NFR-020, NFR-021.
-- Depends on stories 2.1 to 2.4. The exam and graduation steps of FR-060 are added to the offline test in story 8.1.
+- Depends on stories 2.1 to 2.5. The exam and graduation steps of FR-060 are added to the offline test in story 8.1.
 - vite-plugin-pwa support for the current Vite major is not verified. Check it at the start of this story; if unsupported, use the hand-written worker (ADR-0002 fallback) and note it in the Dev Agent Record.
 - The service worker never touches `localStorage`, so a cache update cannot erase progress.
-- A project site is served under a sub-path; the base path is set in story 4.4. Write the worker's scope and paths so they work under any base.
+- A project site is served under a sub-path; the base path is set in story 4.5. Write the worker's scope and paths so they work under any base.
 - The timing targets are proposed numbers (NFR-003, NFR-005), measured on the reference browsers; reference devices are still open (OPEN-16).
+- Offline in the scenario suite uses `set-network off` (story 4.2); the Playwright test here uses the same `context.setOffline` mechanism.
 
 ### References
 - [Source: docs/prd.md#FR-060]

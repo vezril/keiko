@@ -16,7 +16,7 @@ The system SHALL offer the exam for the current belt only when every module of t
 - **THEN** no exam is offered and a message says it arrives with the kata release
 
 ### Requirement: Mixed exam with section minimums
-The system SHALL build the exam from sections (vocabulary, dojo-kun, kata) defined in content, each with a question count, option count and minimum, and SHALL pass a student only when the overall score reaches the pass mark and every section reaches its minimum. (PRD FR-041, OPEN-01 option C)
+The system SHALL build the exam from sections (vocabulary, dojo-kun, kata) defined in content, each with a question count, option count, minimum and a count of questions per question type, and SHALL pass a student only when the overall score reaches the pass mark and every section reaches its minimum. (PRD FR-041, OPEN-01 option C)
 
 #### Scenario: Pass
 - **WHEN** a student scores 31 of 38 overall and meets every section minimum under an 80% pass mark
@@ -29,6 +29,32 @@ The system SHALL build the exam from sections (vocabulary, dojo-kun, kata) defin
 #### Scenario: Section below its minimum
 - **WHEN** a student reaches 31 of 38 but falls below one section minimum
 - **THEN** the exam is failed
+
+### Requirement: Question types per section
+The system SHALL let content state how many questions of each type a section holds, SHALL require those counts to add up to the section's question count, and SHALL draw at most one question per item in a section for item-based types. An ordering question SHALL score all or nothing as one question. (PRD FR-041, FR-044)
+
+#### Scenario: Counts must add up
+- **WHEN** the content check runs on a section whose type counts do not add up to its question count
+- **THEN** it fails and names the section
+
+#### Scenario: White dojo-kun mix
+- **WHEN** the default White dojo-kun section is built
+- **THEN** it holds 7 fill-in-the-blank questions, one per line, and 1 ordering question over the seven lines
+
+#### Scenario: Ordering is all or nothing
+- **WHEN** a student orders a window of steps with one step misplaced
+- **THEN** the question scores 0 of 1
+
+### Requirement: Question pools vary between attempts
+The system SHALL warn when, for any question type of a section, the pool holds fewer than twice the number of questions drawn of that type (and fewer than 2 when one is drawn), and SHALL fail when the pool is smaller than the number drawn. (PRD FR-043)
+
+#### Scenario: Small pool
+- **WHEN** a type's pool is smaller than its question count
+- **THEN** the content check fails and names the section and type
+
+#### Scenario: Default White pools
+- **WHEN** the check runs on the default White definition with its content
+- **THEN** it reports no pool warning, and the dojo-kun section differs between attempts 1 and 2
 
 ### Requirement: Graduation
 The system SHALL graduate the student to the next belt when the exam of the current belt is passed with all modules complete, and SHALL show a graduation screen. A failed exam SHALL NOT change the belt. (PRD FR-042)
@@ -60,11 +86,11 @@ The system SHALL draw exam questions only from the belt's own content. (PRD FR-0
 - **THEN** every question traces to a White belt item
 
 ### Requirement: Guess-proof exam
-The system SHALL ensure the probability of passing the exam by random guessing is at most 1%, computed by the content check from question counts, option counts, section minimums and the pass mark. (PRD FR-045)
+The system SHALL ensure the probability of passing the exam by random guessing is at most 1%, computed by the content check from the per-question guess probabilities (one over the option count for choices, one over the factorial of the step count for orderings), the section minimums and the pass mark. (PRD FR-045)
 
 #### Scenario: Default White definition
 - **WHEN** the check computes the guess-pass probability for the default White definition
-- **THEN** the probability is at most 1%
+- **THEN** the probability is far below 1%
 
 #### Scenario: Weak definition
 - **WHEN** the check runs on a definition whose guess-pass probability exceeds 1%

@@ -153,10 +153,10 @@ Format: ID, priority, statement, acceptance criteria (Given/When/Then).
 **FR-031 (M)** Scheduling SHALL follow these observable rules (the algorithm itself is for the architect):
  (a) a correct answer pushes the item's next due date later than the previous interval;
  (b) consecutive correct answers lengthen the interval each time;
- (c) a wrong answer makes the item due again in the same session and shortens its next interval;
+ (c) a wrong answer makes the item due again in the same session and its next interval is never longer than before, and strictly shorter when the previous interval was above 1 day (equal allowed for same-day and "practise anyway" reviews; ADR-0005);
  (d) an item is never shown for review before its due date, except in an explicit "practise anyway" mode.
 - AC1. Given an item with interval 2 days answered correctly, When rescheduled, Then the new interval is greater than 2 days.
-- AC2. Given an item answered wrongly, When the session ends, Then it was re-asked in the same session and its interval is less than before.
+- AC2. Given an item answered wrongly, When the session ends, Then it was re-asked in the same session and its interval is not longer than before, and strictly shorter if the previous interval was above 1 day.
 - AC3. Given an item not yet due, When a normal review runs, Then it does not appear.
 
 **FR-032 (M)** The review pool SHALL include items from all belts the student has graduated from, as well as the current belt. The student MAY filter by belt (S).

@@ -87,4 +87,4 @@ Rollback: web redeploys the previous build; iOS keeps the previous build availab
 4. Licence for code and for content in the public repo, and the provenance of the kata text (OPEN-06). Working assumption: nothing is published as released until the owner confirms provenance.
 5. Which vocabulary entries belong to white (OPEN-02 remainder) and how many; the exam pool must be at least 20 vocabulary items and the check enforces it.
 6. Reference devices and browsers (OPEN-16), which can move the minimum iOS version from 18 to 17.
-7. Dojo-kun English is required by the content check (overriding a PRD working assumption); the owner confirms. The dojo-kun cloze uses the `romaji` field with English as the prompt; story 1.4 confirms the field name against the entry schema.
+7. Dojo-kun English is required by the content check (overriding a PRD working assumption); the owner confirms. The dojo-kun cloze uses the `romaji` field with English as the prompt; story 1.5 confirms the field name against the entry schema.

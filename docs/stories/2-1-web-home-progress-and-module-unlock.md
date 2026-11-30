@@ -5,8 +5,8 @@ Status: ready-for-dev
 As a student, I want to open the web app with no sign-up and see my belt progress and the next module I can study, so that I can start studying straight away.
 
 ## Acceptance Criteria
-- AC-1: Given a first launch with the fixture package and no saved progress, when the app opens, then the home screen shows the White belt at 0 of N modules with no sign-up step, and the only network requests are GETs for static files from the app's own origin.
-- AC-2: Given fixture progress with 2 of 5 modules complete, when home is shown, then it reads 2 of 5 and names the current module.
+- AC-1: Given a first launch with the compiled `base` fixture package and no saved progress, when the app opens, then the home screen shows the White belt at 0 of 5 modules with no sign-up step, and the only network requests are GETs for static files from the app's own origin.
+- AC-2: Given the progress fixture `base/two-of-five`, when home is shown, then it reads 2 of 5 and names the third module as current.
 - AC-3: Given module 1 incomplete, when the module list is shown, then module 2 is locked and not playable; and given module 1 becomes complete, when the list is shown again, then module 2 is unlocked.
 - AC-4: Given any state change, when it completes, then the progress document of the architecture (`format: keiko-progress`, `schemaVersion: 1`) is written to local storage under a versioned key, reopening the app restores it, and it holds no device identifier and no timestamp finer than a date.
 - AC-5: Given a package whose `schemaVersion` is higher than the app supports, when the app loads, then it refuses that package, keeps the bundled one and shows no error to the student.
@@ -20,17 +20,18 @@ As a student, I want to open the web app with no sign-up and see my belt progres
 - [ ] Build the home, module list and exam-entry screens with progress by belt and the disabled-exam message (AC: 1, 2, 3, 6)
 - [ ] Add the streak setting (off by default) to the settings state (AC: 7)
 - [ ] Add the test-only `today` and fixture-progress hooks, excluded from release builds, plus a build test that proves it (AC: 8)
-- [ ] Create `spec/test-ids.json` with the identifiers for the screens built here and apply them as `data-testid` (AC: 2, 3, 6)
+- [ ] Create `spec/test-ids.json` with the identifiers for the screens built here, apply them as `data-testid`, and create the progress fixture `base/two-of-five` (AC: 2, 3, 6)
 
 ## Dev Notes
 - Traces: FR-016, FR-050, FR-051, FR-053, FR-054, FR-040, NFR-020.
-- Depends on story 1.4 (package). Use the synthetic fixture package; never real syllabus data.
+- Depends on story 1.4 (package; the compiled fixture packages are in `spec/fixtures/packages/`). Use the synthetic fixture family of story 1.2; never real syllabus data. The `base` tree has 5 White modules, so "2 of 5" is `base/two-of-five`: modules 1 and 2 fully learned.
+- Progress fixtures live under `spec/fixtures/progress/<package>/`, and the directory names the package the fixture pairs with. This story creates the first one.
 - Pure core in `web/src/core` (reducer, no DOM, no React imports). Screens driven by app state, no router library, no state library.
-- Progress document shape is in the architecture (section 6.4). Module completion is derived: complete when every item in the module is learned (the lesson story, 2.2, sets `learned`). Locked in order, no preview (PRD OPEN-14 working assumption).
-- `spec/test-ids.json` is the shared test ID contract: one list used as `data-testid` on web and `accessibilityIdentifier` on iOS. Later stories append to it.
+- Progress document shape is in the architecture (section 6.4). Module completion is derived: complete when every item in the module is learned (the lesson story, 2.2, sets `learned` when a lesson finishes). Locked in order, no preview (PRD OPEN-14 working assumption).
+- `spec/test-ids.json` is the shared test ID contract: one list used as `data-testid` on web and `accessibilityIdentifier` on iOS. Later stories append to it. Story 4.2 adds `dialog.confirm`.
 - The test-only override must not exist in release bundles. Add a build check.
 - English UI strings in one catalogue file (UI language, OPEN-05, is still open); content is bilingual.
-- Do not add a runtime dependency beyond React in this story.
+- Do not add a runtime dependency beyond `react` and `react-dom` in this story (`ts-fsrs` arrives in story 2.3).
 
 ### References
 - [Source: docs/prd.md#FR-051]

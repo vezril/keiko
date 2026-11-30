@@ -26,7 +26,11 @@ The system SHALL offer at least three vocabulary exercise types (kanji to meanin
 - **THEN** at least three distinct exercise types appear and each can be answered without a keyboard
 
 ### Requirement: Dojo-kun exercises
-The system SHALL offer, for the dojo-kun module, an exercise that orders the seven lines and an exercise that completes a line with a missing phrase. (PRD FR-013)
+The system SHALL offer, for the dojo-kun module, an exercise that orders the seven lines and an exercise that completes a line with a missing word. The completion exercise SHALL show the line's English meaning as the prompt and the line's romaji with one word blanked, and SHALL offer four literal word options, of which the other three come from the other lines. The ordering exercise SHALL score all or nothing. (PRD FR-013)
+
+#### Scenario: Completing a line
+- **WHEN** a dojo-kun completion question is asked
+- **THEN** the English meaning is shown, one word of the romaji line is blanked, and four word options are offered
 
 #### Scenario: Ordering the seven lines
 - **WHEN** the student arranges all seven lines in numbered order
@@ -68,6 +72,10 @@ The system SHALL unlock the modules of a belt in order, SHALL count a module com
 #### Scenario: Locked module
 - **WHEN** the student opens a locked module
 - **THEN** it is not playable and the module that must be finished first is named
+
+#### Scenario: Unfinished lesson
+- **WHEN** one lesson of a two-lesson module is finished and the other is not
+- **THEN** the module is not complete and the next module stays locked
 
 ### Requirement: Accessible exercises
 The system SHALL make every exercise operable by touch, keyboard (web) and screen reader, SHALL work with reduced motion, SHALL use tap-to-place rather than drag and drop for ordering, and SHALL tag Japanese text with its language. (PRD NFR-010, NFR-012, NFR-013)

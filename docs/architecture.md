@@ -236,7 +236,7 @@ Limits, stated honestly: a new belt that stays within the three module types (vo
 
 This section is the single definition used by stories 1.4 (bank) and 7.1 (exam).
 
-**Cloze blank rule (dojo-kun).** Input is the line's `romaji` text, the recited form, shown with its English meaning as the prompt. [Reasoning: I have not seen the dojo-kun entry schema; story 1.4 confirms the field name.]
+**Cloze blank rule (dojo-kun).** Input is the line's `romaji` text, the recited form, shown with its English meaning as the prompt. [Reasoning: I have not seen the dojo-kun entry schema; story 1.5 confirms the field name.]
 1. Tokenise on single spaces and strip punctuation. Candidate tokens are those with at least 3 letters; if a line has none, every token is a candidate.
 2. Variant 1 blanks the longest candidate (first occurrence on a tie). Variant 2 blanks the second longest distinct candidate (first occurrence on a tie). A line with a single candidate has one variant.
 3. Authors may override per entry with `cloze: [tokenIndex, ...]` (content-defined; the check validates the indexes).

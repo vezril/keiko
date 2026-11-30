@@ -52,6 +52,17 @@ The system SHALL represent the dojo-kun as exactly seven lines numbered 1 to 7, 
 - **WHEN** the content check runs on a dojo-kun module with six lines
 - **THEN** it fails and names the module
 
+### Requirement: Dojo-kun fill-in-the-blank derivation
+The system SHALL derive each dojo-kun fill-in-the-blank question from the line's romaji text: the first variant blanks the longest word of three or more letters (the first such word on a tie), the second variant blanks the second longest, and the three wrong options come from the words of the other six lines, chosen by a fixed hash so that a rebuild picks the same ones. Content MAY override the blanked word and the wrong options per line. The content check SHALL fail for a line that has no blankable word or fewer than three distinct wrong options and no override. (PRD FR-013, FR-071)
+
+#### Scenario: Blank choice
+- **WHEN** the line `kokoro wo kitaeru koto` is built into questions
+- **THEN** the first variant blanks `kitaeru` and the second blanks `kokoro`
+
+#### Scenario: Too few wrong options
+- **WHEN** the check runs on a line with fewer than three distinct candidate words elsewhere and no override
+- **THEN** it fails and names the line
+
 ### Requirement: Kata as ordered steps
 The system SHALL represent a kata as an ordered list of steps. Each step SHALL have a stable ID, an index, instruction text in English and French, and optional structured parts (stance, technique, direction, kiai flag). A step MAY bundle several techniques as parts. (PRD FR-006)
 
@@ -81,6 +92,17 @@ The system SHALL give every content item a stable ID that does not change when i
 - **WHEN** a released ID is absent from content and not marked retired
 - **THEN** the content check fails and names the ID
 
+### Requirement: Scheduling parameters are content
+The system SHALL keep the review scheduling parameters in content and compile them into the package, with short-term scheduling off, empty learning and relearning steps, random variation off and the full weight set, so that both applications schedule in whole days from the same values. (PRD FR-031, FR-073)
+
+#### Scenario: Whole-day settings
+- **WHEN** the package is built from the release 1 content
+- **THEN** its scheduling block has short-term scheduling off, empty learning and relearning steps and 21 weights
+
+#### Scenario: Short-term scheduling switched on
+- **WHEN** the content check runs on scheduling parameters with short-term scheduling on
+- **THEN** it fails and names the setting
+
 ### Requirement: Content as data with one package
 The system SHALL define belts, modules, entries, dojo-kun, kata and exam rules as data separate from application code, SHALL compile them into one versioned content package, and SHALL feed that same package to both applications. Adding a belt within the existing module and exercise types SHALL need no source-code change. (PRD FR-070, FR-073)
 
@@ -93,7 +115,7 @@ The system SHALL define belts, modules, entries, dojo-kun, kata and exam rules a
 - **THEN** both builds carry the same content version, and a one-character text edit changes it
 
 ### Requirement: Content check
-The system SHALL provide a content check that validates the whole package (required fields, unique stable IDs, valid cross-references, contiguous steps and positions, seven dojo-kun lines, belt order, verification status, provenance, lesson size, package size) and SHALL report each error by item and field. (PRD FR-071)
+The system SHALL provide a content check that validates the whole package (required fields, unique stable IDs, valid cross-references, contiguous steps and positions, seven dojo-kun lines, fill-in-the-blank feasibility, belt order, verification status, provenance, lesson size, exam feasibility, scheduling parameters, package size) and SHALL report each error by item and field. (PRD FR-071)
 
 #### Scenario: Dangling reference
 - **WHEN** the check runs on a requirement that links a missing entry

@@ -15,6 +15,17 @@ The system SHALL record per item its learned state and review schedule, per modu
 - **WHEN** the app is force-closed mid-lesson and reopened
 - **THEN** progress up to the last completed answer is kept
 
+### Requirement: Items are learned when their lesson finishes
+The system SHALL mark the items of a lesson as learned, with the local date, when that lesson finishes, and not when an item is first shown or answered. A lesson left part way, or discarded after a content update, SHALL learn nothing. How the lesson questions were answered SHALL NOT affect this. A module SHALL count as complete when every item in it is learned. (PRD FR-016, FR-030)
+
+#### Scenario: Lesson finishes
+- **WHEN** a student finishes a lesson of 5 items on 2026-12-01
+- **THEN** each of the 5 items is learned with the date 2026-12-01
+
+#### Scenario: Lesson abandoned
+- **WHEN** a student answers most questions of a lesson correctly and then leaves without finishing
+- **THEN** none of its items is learned
+
 ### Requirement: Progress by belt on the home screen
 The system SHALL show on the home screen, for each belt, the modules complete over the total and the current module. (PRD FR-051)
 

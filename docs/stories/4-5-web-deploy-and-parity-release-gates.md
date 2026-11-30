@@ -1,4 +1,4 @@
-# Story 4.4: Web deploy to GitHub Pages and parity release gates
+# Story 4.5: Web deploy to GitHub Pages and parity release gates
 Status: ready-for-dev
 
 ## Story
@@ -22,11 +22,11 @@ As a project owner, I want the web app published automatically from the main bra
 
 ## Dev Notes
 - Traces: FR-060, FR-073, NFR-020, NFR-023, NFR-041, NFR-060, SM-4, SM-6.
-- Depends on stories 2.5, 4.2 and 4.3 (the gates need both platforms' results); stories 5.1 and 5.2 for real content. The mechanics are tested with synthetic content; publishing real content waits for the owner's content and the AC-7 confirmation.
+- Depends on stories 2.6, 4.2, 4.3 and 4.4 (the gates need both platforms' results); stories 5.1 and 5.2 for real content. The mechanics are tested with synthetic content; publishing real content waits for the owner's content and the AC-7 confirmation.
 - GitHub Pages is limited to non-commercial use (a monetisation decision would move hosting to Cloudflare Pages; static files move unchanged).
-- Release gate and CI required checks: content check, release check, vectors, scenarios on both platforms, equal `contentVersion`, no foreign-origin or non-GET requests (story 2.5).
+- Release gate and CI required checks: content check, release check, vectors, scenarios on both platforms, equal `contentVersion`, no foreign-origin or non-GET requests (story 2.6).
 - The licence for code and for content in the public repository and the provenance of every text are still open (design.md, open question 4). AC-7 keeps the open question from being forgotten.
-- Record the iOS privacy-policy link in story 4.5.
+- Record the iOS privacy-policy link in story 4.6.
 
 ### References
 - [Source: docs/prd.md#NFR-041]

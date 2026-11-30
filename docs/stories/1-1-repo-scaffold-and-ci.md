@@ -9,7 +9,7 @@ As a project owner, I want a monorepo skeleton with one command entry point and 
 - AC-2: Given the repository layout in the architecture, when the tree is listed, then `content/`, `tools/content/`, `spec/vectors/`, `spec/acceptance/`, `spec/fixtures/`, `web/` and `ios/` exist and `build/` is git-ignored.
 - AC-3: Given a pull request, when CI runs, then separate jobs run for the content check, the web tests, the iOS core tests and the repository scan, and the workflow names them as the required checks.
 - AC-4: Given a committed file containing a string shaped like an access token or an absolute path under a user home directory, when the repository scan runs, then it fails and names the file and line.
-- AC-5: Given the web and iOS dependency manifests, when the dependency check runs, then it passes with React as the only web runtime dependency, and it fails when a runtime dependency outside the allow-list (React, ts-fsrs, swift-fsrs) is added.
+- AC-5: Given the web and iOS dependency manifests, when the dependency check runs, then it passes while the web runtime dependencies are within react, react-dom and ts-fsrs and the iOS runtime dependencies are within swift-fsrs, and it fails when any runtime dependency outside that per-platform allow-list is added.
 
 ## Tasks / Subtasks
 - [ ] Create the directory layout, `.gitignore`, `.nvmrc` (Node 24) and a `Makefile` with targets `content`, `test`, `web` and `ios-test` (AC: 1, 2)
@@ -19,14 +19,14 @@ As a project owner, I want a monorepo skeleton with one command entry point and 
 - [ ] Add the iOS project with the `KeikoCore` Swift package (no UI imports), a `KeikoUITests` target stub, minimum iOS 18, and one passing XCTest (AC: 1)
 - [ ] Add the CI workflow with the four required jobs (AC: 3)
 - [ ] Write the repository scan (token shapes, home-directory paths) with tests that seed bad files (AC: 4)
-- [ ] Write the dependency allow-list check for web and iOS manifests, with tests (AC: 5)
+- [ ] Write the per-platform dependency allow-list check for the web and iOS manifests, with tests that add a disallowed dependency (AC: 5)
 
 ## Dev Notes
 - Traces: FR-070 (content kept apart from code by layout), FR-073 (one shared content source); NFR-021 and NFR-060.
-- Layout is fixed by the architecture: `content/`, `tools/content/`, `spec/vectors/`, `spec/acceptance/`, `web/`, `ios/`, `docs/`, `openspec/`, generated `build/`. This story adds `spec/fixtures/` for synthetic content (ADR-0007: fixtures never use real syllabus data).
+- Layout is fixed by the architecture: `content/` (including `belts.yaml`, `srs.yaml`, `schema/`, `id-ledger.yaml`, added by later stories), `tools/content/`, `spec/vectors/`, `spec/fixtures/`, `spec/acceptance/`, `spec/test-ids.json` (created in story 2.1), `web/`, `ios/`, `docs/`, `openspec/`, generated `build/`. This story creates the empty directories; ADR-0007 requires fixtures to be synthetic.
 - One entry point for the agent: `make content`, `make test`, `make web`, `make ios-test`.
 - Node 24 pinned by `.nvmrc` (ts-fsrs v6 needs Node 24). Commit lockfiles. Pin versions exactly.
-- Do not add any network library or analytics SDK to either app. Supply chain limit: at most two runtime dependencies per app.
+- Do not add any network library or analytics SDK to either app. Supply chain rule: runtime dependencies are limited to an explicit per-platform allow-list, web `react`, `react-dom` and `ts-fsrs`, iOS `swift-fsrs`. There is no per-app count limit. Adding any other runtime dependency needs an ADR. The check looks at runtime dependencies only (`dependencies` in `package.json`, package dependencies of the app targets); development tooling is not restricted. `ts-fsrs` and `swift-fsrs` are on the list ahead of time and arrive in stories 2.3 and 3.3.
 - The Xcode project may be hand-maintained or generated; record the choice in the Dev Agent Record.
 - Free macOS runner minutes on public repositories are unverified. Keep the iOS job short and document a local-Mac fallback in the README.
 - The repository is public: no secrets, no personal data, no private paths in any committed file.
