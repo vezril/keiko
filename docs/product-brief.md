@@ -31,11 +31,13 @@ its exam.
 - Repo: public at github.com/vezril/keiko.
 - A coding agent builds; Calvin reviews milestones and supplies content.
 
+## Decided 2026-11-30
+- White belt syllabus = the owner's "Orange Belt Requirements" note (10th and 9th kyu).
+- Syllabus content lives in this public repo.
+- Exam: mixed from the start (vocabulary, dojo-kun, kata sections). Graduation waits for kata.
+
 ## Open
-1. Exam format: quiz, ordered kata steps, or mixed; pass mark; retakes; tie-in with SRS.
-2. The white belt breakdown (not in the vault). Calvin supplies it.
-3. Since the repo is public: is the Centre Lamarre syllabus content fine to publish, or
-   should content live outside the repo?
+See `docs/prd.md` section 7.
 
 ## Source content
 The owner's private notes (belt requirements, kata, stances, vocabulary, dojo-kun).
