@@ -1,0 +1,28 @@
+schema: spec-driven
+
+context: |
+  Product: Keiko, a Duolingo-style learning app for Kyokushin karate students at the
+  Centre Lamarre dojo (Montreal). Teaches vocabulary (kanji, romaji, English, French),
+  the dojo-kun and kata sequences, belt by belt, with spaced repetition (SRS) for review.
+  Users start at white belt and graduate to the next belt after finishing every module of
+  the current belt and passing its exam.
+  Belt order: White, Orange, Blue, Yellow, Green, Brown, Shodan. Release 1 is white belt
+  only (white to orange), vocabulary and dojo-kun before kata.
+  Platforms: one monorepo with shared content and specs, a web app (web/) and a native
+  iOS app (ios/). Architecture is decided in the design phase, not assumed here.
+  Content: the Centre Lamarre syllabus, authored from the owner's own notes. Never copy
+  content (text, video) from other apps or organizations.
+  Kata are ordered-step quizzes ("what is move N?", "put these in order"), not flashcards
+  or video.
+  Privacy: no accounts and no personal data unless a requirement forces it.
+  Style: Canadian English, concise, no em dashes; questions to the owner at most three
+  per round, numbered.
+
+rules:
+  proposal:
+    - Include an explicit "Out of scope" section; release 1 is white belt only
+  design:
+    - Compare at least three architectures before recommending one
+    - Cover how a new belt's content is added without code changes
+  tasks:
+    - Each task fits in one agent session
