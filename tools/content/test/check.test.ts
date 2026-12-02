@@ -22,6 +22,8 @@ function check(spec: FixtureSpec, options = { release: false }) {
 
 const codes = (diags: Diagnostics) => diags.errors.map((entry) => entry.code)
 
+// Traces: FR-071 (the content check), FR-001 to FR-008 (the content model),
+// FR-017 (release ordering), FR-070 (belts as data).
 describe('a healthy tree', () => {
   it('passes with no errors', () => {
     const diags = check(baseFixture())
@@ -76,6 +78,8 @@ describe('identifiers', () => {
   })
 })
 
+// FR-003: a vocabulary entry carries kanji, romaji, English, French and a
+// category, and the check names the entry and field when one is missing.
 describe('required fields', () => {
   it.each(['kanji', 'romaji', 'en', 'fr', 'category'])('rejects a missing %s', (field) => {
     const spec = baseFixture()
@@ -156,6 +160,8 @@ describe('dojo-kun (FR-005)', () => {
   })
 })
 
+// FR-007: a requirement links a belt to its items by category, and a broken
+// reference fails the check.
 describe('modules and belts', () => {
   it('rejects a module item that does not exist', () => {
     const spec = baseFixture()

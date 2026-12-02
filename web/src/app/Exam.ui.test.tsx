@@ -107,6 +107,8 @@ async function sitExam(
   await waitFor(() => expect(screen.getByTestId('exam-outcome')).toBeInTheDocument())
 }
 
+// Traces: FR-040 (offered only when every module is complete), FR-042
+// (graduation on a pass), FR-046 (the orange content-coming state).
 describe('the exam card on home', () => {
   it('lists the incomplete modules before the belt is finished', async () => {
     await openApp()

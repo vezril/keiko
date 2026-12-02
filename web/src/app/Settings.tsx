@@ -128,11 +128,20 @@ export function Settings({ pkg, progress, onChange, onClose }: Props) {
             Import a file
           </button>
         </div>
+        {/*
+          The visible "Import a file" button opens this picker, so the input
+          is taken out of the tab order: two tab stops for one action is
+          noise. It still needs a name, because a hidden-but-unlabelled form
+          control is a real failure for anyone navigating by form field, which
+          is what the accessibility audit caught.
+        */}
         <input
           ref={fileInput}
           type="file"
           accept="application/json,.json"
           className="visually-hidden"
+          tabIndex={-1}
+          aria-label="Choose a Keiko progress file to import"
           onChange={(event) => {
             const file = event.target.files?.[0]
             if (file !== undefined) void importProgress(file)

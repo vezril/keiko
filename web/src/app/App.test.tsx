@@ -109,6 +109,8 @@ async function findCorrectOption(options: HTMLElement[]): Promise<number> {
   return 0
 }
 
+// Traces: FR-051 (home shows progress by belt), FR-016 (module unlock),
+// FR-033 (how many items are due), FR-061 (no content and no network says so).
 describe('opening the app', () => {
   it('shows the belt, the progress and the modules', async () => {
     await openApp()
@@ -137,6 +139,9 @@ describe('opening the app', () => {
   })
 })
 
+// FR-011: every new item is presented before any exercise tests it, then a
+// recap shows the score. FR-014: feedback is immediate and shows the right
+// answer. FR-010: a lesson introduces 3 to 10 new items.
 describe('taking the first lesson', () => {
   it('presents each new word before testing it, then records progress', async () => {
     const user = await openApp()
@@ -207,6 +212,8 @@ describe('taking the first lesson', () => {
   })
 })
 
+// FR-053 (the streak indicator is off by default and hideable), FR-063
+// (reset asks first), FR-061 (export and import of the progress document).
 describe('settings', () => {
   it('exports, changes the session size and resets with a confirmation', async () => {
     const user = await openApp()

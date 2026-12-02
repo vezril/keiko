@@ -35,6 +35,8 @@ beforeAll(async () => {
   scheduler = await createScheduler(SRS)
 })
 
+// Traces: FR-031 (the scheduling rules), FR-030 (items enter the pool with an
+// initial state).
 describe('whole-day intervals (architecture 7.1)', () => {
   it('schedules a new card graded Good at least one day out', () => {
     const state = scheduler.schedule(null, 'good', '2026-01-01')

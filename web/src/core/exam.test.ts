@@ -61,6 +61,9 @@ function answersFor(plan: ExamPlan, perSectionRight: Record<string, number>): Ma
   return answers
 }
 
+// Traces: FR-040 (eligibility), FR-041 (pass mark from content), FR-042
+// (graduation), FR-043 (retake rule from content), FR-044 (questions drawn
+// only from the belt's own content), FR-047 (graduation is durable).
 describe('requiredCorrect', () => {
   it.each([
     [20, 70, 14],

@@ -1,0 +1,81 @@
+# Requirements deliberately not covered by a test yet (story 4.3 AC-4).
+#
+# `make coverage` fails on any requirement with no test citation unless it is
+# listed here with a reason. The exemptions are themselves checked: one naming
+# an unknown requirement, or one whose requirement has since become covered,
+# fails the build too. So this file cannot quietly become the place where
+# requirements go to be forgotten.
+#
+# Each reason says why the requirement is not tested and what would lift the
+# exemption. Three kinds appear below:
+#
+#   1. A real gap in the product. FR-015 is the only one, and it is a gap in
+#      behaviour, not just in testing.
+#   2. Not verifiable in this environment. Timings, offline behaviour and
+#      browser support need real devices, a real service worker and a real
+#      network; jsdom can only pretend, and a test that pretends is worse than
+#      an honest exemption.
+#   3. Deferred with iOS. The parity requirements have nothing to compare
+#      against while there is one implementation.
+
+exemptions:
+  # --- a real gap ---------------------------------------------------------
+  FR-015: >-
+    NOT IMPLEMENTED, not merely untested. A lesson closed part way is
+    restarted from the top rather than resumed. The progress document already
+    has the `inProgress.lesson` field for it and the quit dialog tells the
+    student this will happen, so the behaviour is coherent and disclosed, but
+    the SHOULD is unmet. Lifting this means writing the snapshot on each
+    answer and discarding it on a content change (architecture 6.4).
+
+  # --- not verifiable without a real browser or device ---------------------
+  FR-060: >-
+    Offline operation needs a real service worker. jsdom has none, so a test
+    here could only assert the configuration, not the behaviour. What is
+    actually verified: the deploy workflow fails if the syllabus is missing
+    from the precache manifest, and the Workbox precache covers every asset.
+    Lifting this needs a Playwright run with the network disabled, which
+    arrives with story 4.2's runner.
+  NFR-001: >-
+    The same as FR-060: offline flows need a real service worker and a real
+    network toggle to verify rather than assume.
+  NFR-003: >-
+    A start-up time budget needs a real device and a warm or cold cache.
+    Measuring it in jsdom would produce a number with no relationship to the
+    requirement.
+  NFR-004: >-
+    A 100 ms feedback budget at the 95th percentile needs real input latency
+    on real hardware. The app does no work between the tap and the feedback
+    beyond a state update, but that is an argument, not a measurement.
+  NFR-005: >-
+    A first-load budget on a 4G profile needs network throttling in a real
+    browser. The build output is reported on every build, which is the part
+    that can be watched from here.
+  NFR-051: >-
+    A browser support matrix needs those browsers. The build targets ES2022
+    and the app uses no API newer than that, but only real runs can confirm it.
+
+  # --- deferred with iOS --------------------------------------------------
+  FR-073: >-
+    Both platforms consuming one content package cannot be tested with one
+    platform. The single package and the pure-TypeScript core that an iOS port
+    would reuse are both in place; the test arrives with epic E3.
+  NFR-040: >-
+    Parity across web and iOS has nothing to compare against yet. The shared
+    acceptance suite and conformance vectors are deferred with iOS; the
+    properties they would assert are covered as executable tests in
+    web/src/core for now (see docs/decisions.md).
+  NFR-041: >-
+    The equal-contentVersion release gate needs two platform builds to
+    compare. One build cannot differ from itself.
+  NFR-023: >-
+    The App Store privacy disclosure applies to a store submission, which is
+    deferred with iOS. The property it depends on, that nothing about the
+    student leaves the device, is tested as NFR-020 and NFR-021.
+
+  # --- nothing to test until it changes -----------------------------------
+  FR-074: >-
+    Content currently lives in this repository and no code depends on where it
+    lives: the apps read a compiled package by URL, and the tool takes the
+    content directory as an argument. There is no behaviour to test until the
+    owner decides to move it, at which point this requirement becomes real.

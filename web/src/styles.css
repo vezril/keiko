@@ -11,14 +11,22 @@
   --bg: #12100e;
   --surface: #1c1917;
   --surface-2: #272220;
-  --line: #3a3330;
+  /*
+   * --line carries real information, not decoration: a card or an answer
+   * button sits on --surface against a --bg page, and those two differ by
+   * only 1.09 : 1, so the border is the ONLY thing that marks where a control
+   * begins. It therefore has to meet the 3 : 1 non-text contrast threshold.
+   * The original #3a3330 managed 1.53 : 1, which the contrast check caught.
+   */
+  --line: #71645e;
   --text: #f5f1ec;
   --muted: #a39b94;
   --accent: #e8903a;
   --accent-text: #1a1310;
   --correct: #4ea172;
   --correct-bg: #16301f;
-  --wrong: #d8604f;
+  /* Lightened from #d8604f, which was 4.48 : 1 on --wrong-bg, just short. */
+  --wrong: #e06b5a;
   --wrong-bg: #331715;
   --radius: 14px;
   --tap: 44px;

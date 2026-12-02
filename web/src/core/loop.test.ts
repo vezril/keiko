@@ -116,6 +116,8 @@ describe('the content package the app will actually load', () => {
   })
 })
 
+// FR-016: modules unlock in order, and a module is complete only when every
+// lesson in it is finished. FR-030: a learned item enters the review pool.
 describe('finishing a lesson', () => {
   it('learns every item in it and nothing else', () => {
     const start = emptyProgress(pkg)
@@ -190,6 +192,8 @@ describe('the recap score', () => {
   })
 })
 
+// FR-030: every learned item enters the review pool. FR-034: the session is
+// capped. FR-031: a correct answer lengthens the interval, a wrong one does not.
 describe('review', () => {
   function learnFirstLesson(on: string): Progress {
     const start = emptyProgress(pkg)
@@ -271,6 +275,8 @@ describe('review', () => {
   })
 })
 
+// FR-062: a content or app update preserves progress. FR-054: progress lives
+// on the device as one document. NFR-050: nothing already answered is lost.
 describe('progress safety', () => {
   it('round-trips through JSON, which is also the export format', () => {
     const progress = finishLesson(

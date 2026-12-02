@@ -17,6 +17,8 @@ import {
 } from '../src/guess.ts'
 import type { ExamPools } from '../src/types.ts'
 
+// Traces: FR-045 (passing by guessing is at most 1%), FR-041 (the pass mark
+// comes from content).
 describe('requiredCorrect', () => {
   it.each([
     [20, 70, 14],

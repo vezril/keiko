@@ -78,6 +78,8 @@ describe('explicit lesson sizes', () => {
   })
 })
 
+// FR-012: at least three vocabulary exercise types, all answerable without a
+// keyboard. FR-013: the dojo-kun has both cloze and ordering exercises.
 describe('practice sequence (story 1.5)', () => {
   const diags = new Diagnostics()
   const raw = loadContent(writeFixture(baseFixture()), diags)
@@ -121,6 +123,8 @@ describe('practice sequence (story 1.5)', () => {
   })
 })
 
+// FR-021: kata exercises work on windows of consecutive steps, not only the
+// whole kata.
 describe('the bank (architecture 5.6)', () => {
   const diags = new Diagnostics()
   const raw = loadContent(writeFixture(baseFixture()), diags)

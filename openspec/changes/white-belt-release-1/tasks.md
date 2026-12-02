@@ -34,8 +34,8 @@ Rules:
 
 - [-] 3.1 Story 4.1: Conformance vectors for SRS, selection, migration and import — DEFERRED with iOS. The properties the vectors were to assert are covered as executable tests in `web/src/core/scheduler.test.ts` and `loop.test.ts`. Generating language-neutral vector files is the first task when iOS resumes.
 - [-] 3.2 Story 4.2: Scenario format, compiler and the web runner — DEFERRED with iOS. The web app is driven end to end by `web/src/app/App.test.tsx` instead; a shared scenario format only pays for itself with a second runner.
-- [ ] 3.3 Story 4.3: Web accessibility audit and FR coverage report (docs/stories/4-3-web-accessibility-audit-and-fr-coverage.md)
-      Partly done: the interaction rules of NFR-010 to NFR-013 are implemented and asserted (tap-to-place ordering, correctness never by colour alone, `lang` tagging, every answer a button, no text input). A full audit with a real screen reader and the FR coverage report are outstanding.
+- [x] 3.3 Story 4.3: Web accessibility audit and FR coverage report (docs/stories/4-3-web-accessibility-audit-and-fr-coverage.md)
+      AC-1: axe-core over 15 screens and states, no serious or critical WCAG 2.2 A/AA violation; contrast computed from the shipped palette across 20 pairs, since jsdom has no layout for axe to measure. AC-2: every exercise type completed with the keyboard alone, ordering included. AC-3: every exercise completed under reduced motion, and no animation driven from JavaScript. AC-4: `make coverage` writes `docs/coverage.md` and fails on a requirement with no test and no stated reason, and on a stale exemption; wired into CI as its own job. Found and fixed two real defects (an unlabelled file input, a 1.53:1 control border). **A VoiceOver pass on a real iPhone is still owed before the pilot**; the limits are listed in `docs/accessibility.md`.
 
 ## 4. R1a iOS study loop (epic E3) — DEFERRED
 

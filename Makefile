@@ -7,7 +7,7 @@
 NODE24 := /opt/homebrew/opt/node@24/bin
 export PATH := $(NODE24):$(PATH)
 
-.PHONY: help install content fixtures check release test web build scan ci clean
+.PHONY: help install content fixtures check release test web build scan coverage ci clean
 
 help:
 	@echo "make install   install workspace dependencies"
@@ -19,6 +19,7 @@ help:
 	@echo "make web       run the web app in dev mode"
 	@echo "make build     build the deployable web app (runs content first)"
 	@echo "make scan      scan the repository for secrets and private paths"
+	@echo "make coverage  report which requirements are covered by a test"
 	@echo "make ci        everything CI runs"
 
 install:
@@ -56,7 +57,12 @@ build: content
 scan:
 	node tools/scan/scan.mjs
 
-ci: scan content test
+# Writes docs/coverage.md and fails on a requirement with no test and no
+# stated reason (story 4.3 AC-4).
+coverage:
+	node tools/coverage/report.mjs
+
+ci: scan content test coverage
 	@echo "CI checks passed"
 
 clean:

@@ -48,6 +48,7 @@ make release             # content check in release mode (blocks unverified)
 make test                # content tool suite and web suite
 make build               # production build into web/dist
 make scan                # secret and private-path scan, dependency allow-list
+make coverage            # which requirements are covered by a test
 make ci                  # everything CI runs
 ```
 
@@ -128,6 +129,8 @@ Marking an entry verified is how it becomes shippable:
 - `docs/architecture.md` — the design, schemas and parity rules
 - `docs/adr/` — the nine accepted decisions and why
 - `docs/decisions.md` — decisions and verified findings since the plan
+- `docs/accessibility.md` — what the audit checks, and what it cannot
+- `docs/coverage.md` — generated: which requirements a test cites
 - `docs/stories/` — per-story acceptance criteria
 - `openspec/changes/white-belt-release-1/` — the change proposal and specs
 

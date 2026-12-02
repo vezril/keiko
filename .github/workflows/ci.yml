@@ -51,6 +51,26 @@ jobs:
         continue-on-error: true
         run: npm run -w @keiko/content check:release
 
+  coverage:
+    name: Requirement coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Fails on any requirement with no test citation and no stated reason,
+      # and on an exemption that has gone stale (story 4.3 AC-4).
+      - run: node tools/coverage/report.mjs
+      # The generated report is the artefact a reviewer reads.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: requirement-coverage
+          path: docs/coverage.md
+
   web:
     name: Web tests
     runs-on: ubuntu-latest

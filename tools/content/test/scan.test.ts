@@ -90,6 +90,9 @@ describe('scanning a tree', () => {
   })
 })
 
+// NFR-021: no third-party analytics, advertising or tracking code can reach
+// either app, enforced by the runtime dependency allow-list rather than by
+// review. NFR-060: no secret or private path is committed to a public repo.
 describe('the runtime dependency allow-list (story 1.1 AC-5)', () => {
   function workspace(dependencies: Record<string, string>): string {
     const root = mkdtempSync(join(tmpdir(), 'keiko-deps-'))
