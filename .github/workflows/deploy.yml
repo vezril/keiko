@@ -1,0 +1,70 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # So a deploy can be re-run without an empty commit.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a queued run supersedes a waiting one but never
+# cancels a deploy in flight.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Repository scan
+        run: node tools/scan/scan.mjs
+
+      - name: Build the content package
+        run: |
+          npm run -w @keiko/content build:package
+          cp build/keiko-content.json web/public/keiko-content.json
+
+      - name: Test
+        run: |
+          npm run -w @keiko/content test
+          npm run -w @keiko/web test
+
+      - name: Build the web app
+        run: npm run -w @keiko/web build
+
+      # Guard against shipping a build whose syllabus did not make it into the
+      # bundle: the app is useless without it and would fail offline (FR-060).
+      - name: Verify the syllabus shipped
+        run: |
+          test -s web/dist/keiko-content.json
+          grep -q 'keiko-content.json' web/dist/sw.js
+          echo "contentVersion: $(node -p "require('./web/dist/keiko-content.json').contentVersion")"
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
