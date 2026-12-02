@@ -1,0 +1,25 @@
+{
+  "name": "@keiko/content",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Keiko content toolchain: check, build, release gate",
+  "bin": {
+    "keiko-content": "./src/cli.ts"
+  },
+  "scripts": {
+    "check": "node src/cli.ts check ../../content",
+    "check:release": "node src/cli.ts check ../../content --release",
+    "build:package": "node src/cli.ts build ../../content --out ../../build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "ledger": "node src/cli.ts ledger ../../content"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "ts-fsrs": "6.0.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4",
+    "yaml": "2.8.1"
+  }
+}
