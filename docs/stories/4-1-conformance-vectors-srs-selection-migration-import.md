@@ -25,7 +25,7 @@ As a project owner, I want language-neutral test vectors generated from the Type
 
 ## Dev Notes
 - Traces: FR-031, FR-062, FR-063, NFR-040, SM-4.
-- Depends on stories 2.3 and 2.5. Exam scoring and graduation vectors are added in story 7.1; kata selection cases in story 6.2.
+- Depends on stories 2.3 and 2.5. Exam selection, scoring, graduation and `needsMissedReview` vectors are added in story 7.2; kata selection cases in story 6.2.
 - The first-review check is the proof that the pinned library is configured for whole days (architecture 7.1, ADR-0005). Run it first. If it fails on either platform the configuration is wrong; the wrapper never clamps. If a library cannot be configured to whole days, the ADR-0005 fallback applies.
 - Vectors start from the initial state `schedule(none, Good, learnedDate)` (architecture 7.3), which ignores lesson-answer correctness.
 - Vectors are checked in. The TypeScript core is the reference, so a reference bug would be copied to Swift: the property tests and the reviewer checklist exist to catch that. Ask the owner or a reviewer to read the hand-derived values for FR-031 (ADR-0007).

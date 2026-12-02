@@ -22,7 +22,7 @@ As a project owner, I want kata, exam and graduation covered by the shared accep
 
 ## Dev Notes
 - Traces: FR-017, FR-020, FR-021, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, FR-046, FR-047, FR-060, NFR-040, SM-4.
-- Depends on stories 5.1, 5.2 and 6.1 (owner-supplied real content), 6.2, 6.3, 7.1 to 7.3, 4.2 to 4.5. This is the first story that needs all owner content at once. If an owner story is still blocked, do the parts that do not need it and leave the story open.
+- Depends on stories 5.1, 5.2 and 6.1 (owner-supplied real content), 6.2, 6.3, 7.1 to 7.4, 4.2 to 4.5. This is the first story that needs all owner content at once. If an owner story is still blocked, do the parts that do not need it and leave the story open.
 - If the vocabulary pool is under 20 verified entries the exam cannot be enabled; escalate to the owner, do not lower the exam counts silently. With real dojo-kun content the cloze pool depends on the owner's lines; a pool warning there is resolved with `cloze:` or `distractors:` overrides (story 5.2), not by lowering counts.
 - The pilot (8 to 10 students, SM-2 and SM-3) is run by the owner and is not an agent task; its results inform whether to tune counts, which are content values.
 - Scenario steps are the fixed vocabulary of story 4.2; offline uses `set-network off` on web, and iOS rests on the no-network grep and the scenario passing.

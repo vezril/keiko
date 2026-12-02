@@ -1,10 +1,10 @@
-# Keiko architecture (HLD, 1.1, approved 2026-11-30, revised after readiness round 1)
+# Keiko architecture (HLD, 1.1, approved 2026-11-30, revised after readiness rounds 1 to 3)
 
 Phase 3 (Solutioning). Inputs: `docs/prd.md` (draft 0.2, section 7 "Resolved by the owner" overrides older text), `docs/product-brief.md`, `openspec/config.yaml`, `openspec/changes/white-belt-release-1/proposal.md`. Decisions are recorded as ADRs in `docs/adr/` (all Accepted by the owner, 2026-11-30). Facts about tools carry a source tag [S#] (list in section 14). Text tagged **[Reasoning]** is my inference, not a fetched fact.
 
 Everything here is a trade-off. The aim is the least-worst set for Keiko's actual drivers, not a best architecture.
 
-Revision 1.1 closes readiness-review findings on cloze and exam composition (section 5.6), FSRS configuration (section 7), the scenario step vocabulary (section 12), kata ordering windows in review (section 5.6), and records two planner assumptions (sections 6.4 and 7).
+Revision 1.1 closes readiness-review findings on cloze and exam composition (section 5.6), FSRS configuration (section 7), the scenario step vocabulary (section 12), kata ordering windows in review (section 5.6), and records two planner assumptions (sections 6.4 and 7). Round 3 defines `needsMissedReview` and the missed-item review pass (section 8.1), makes the one-question-per-item rule apply per section across types, and excludes ordering questions shorter than `minSteps` from the exam pool (section 5.6).
 
 ---
 
@@ -74,12 +74,12 @@ Distributed-computing fallacies are respected by not distributing: the only netw
 | `Catalog` | Belts, modules, items, requirements, module unlock rules. | content-model, lessons |
 | `LessonRunner` | Plays a precomputed lesson: present items, ask the practice questions, feedback, recap, resume snapshot. | lessons, kata-practice |
 | `Scheduler` | Wraps FSRS-6; pure `schedule(state or none, grade, today) -> state`. The library instance is built once at bootstrap by the shell and injected (section 7). | srs-review |
-| `ReviewQueue` | Picks due items, applies belt filter and session cap, handles same-session retry. Draws only questions whose `gradedItem` is non-null (section 5.6). | srs-review |
-| `ExamEngine` | Eligibility, question selection from the pool by section and type, scoring against content-defined rules, graduation decision. | belt-exam |
+| `ReviewQueue` | Picks due items, applies belt filter and session cap, handles same-session retry. Draws only questions whose `gradedItem` is non-null (section 5.6). Also serves the missed-item review pass, whose queue is the `needsMissedReview` list (section 8.1). | srs-review |
+| `ExamEngine` | Eligibility, question selection from the pool by section and type, scoring against content-defined rules, graduation decision, derivation of `needsMissedReview` from a failed attempt (section 8.1). | belt-exam |
 | `ProgressStore` | Single-document store plus `Migrator`, `Exporter`, `Importer`. | progress |
 | `Shell` | Screens, navigation, accessibility, platform adapters (storage, clock, file picker, share). | all |
 
-Terms (glossary): see PRD section 2. Added here: **exercise bank** (precomputed questions), **conformance vector** (a language-neutral input and expected output pair), **content package** (the compiled single JSON file), **ledger** (list of every released stable ID), **graded item** (the item whose SRS state a question answer updates; none for ordering questions).
+Terms (glossary): see PRD section 2. Added here: **exercise bank** (precomputed questions), **conformance vector** (a language-neutral input and expected output pair), **content package** (the compiled single JSON file), **ledger** (list of every released stable ID), **graded item** (the item whose SRS state a question answer updates; none for ordering questions), **needsMissedReview** (the ordered list of item IDs missed in the last failed exam attempt, which the missed-item review pass works through before a retake; section 8.1).
 
 ### 3.1 C4 context
 
@@ -199,7 +199,7 @@ Runs in CI on every pull request and locally. It reports by item and field. Rule
 - Module positions unique and contiguous (FR-002). Kata steps contiguous with no duplicates (FR-006). Exactly 7 dojo-kun lines numbered 1 to 7 (FR-005). Belt order is a prefix of the canonical order (FR-001).
 - Verification: any `verification: unverified` entry fails the release check unless it has an explicit `waiver` string; waived entries are listed in the report (FR-004).
 - Lesson size 3 to 10 per lesson (FR-010).
-- Exam definition feasible: enough source items per section and per type (section 5.6), `types` counts sum to `questions`, guess-pass probability at most 1% (FR-045, section 8).
+- Exam definition feasible: enough source items per section and per type (section 5.6), enough distinct items that no item is needed twice in a section, enough windows of at least `minSteps` steps, `types` counts sum to `questions`, guess-pass probability at most 1% (FR-045, section 8).
 - Cloze feasibility: every dojo-kun line yields a blank and at least 3 distinct distractors (section 5.6).
 - SRS parameters: `content/srs.yaml` has `enableShortTerm: false` and empty `learningSteps` and `relearningSteps` (section 7), 21 weights.
 - Package size at most 5 MB (NFR-002).
@@ -234,7 +234,7 @@ Limits, stated honestly: a new belt that stays within the three module types (vo
 
 ### 5.6 Cloze and exam composition (closes readiness finding 2 and finding 7)
 
-This section is the single definition used by stories 1.4 (bank) and 7.1 (exam).
+This section is the single definition used by stories 1.5 (bank) and 7.1 (exam).
 
 **Cloze blank rule (dojo-kun).** Input is the line's `romaji` text, the recited form, shown with its English meaning as the prompt. [Reasoning: I have not seen the dojo-kun entry schema; story 1.5 confirms the field name.]
 1. Tokenise on single spaces and strip punctuation. Candidate tokens are those with at least 3 letters; if a line has none, every token is a candidate.
@@ -269,9 +269,9 @@ This section is the single definition used by stories 1.4 (bank) and 7.1 (exam).
 
 **Exam section schema** (extends section 6.2):
 - `types: { <type>: <count> }` gives the number of questions of each type; the counts must sum to `questions`. For vocabulary the types are the three vocabulary types; where `types` is omitted the check applies an even spread with the remainder going to types in listed order.
-- `minSteps` (ordering types only, default 5) is the smallest window the exam may draw; the guess-pass check uses it as the worst case.
-- Selection per section and type: order the type's pool by `hash("exam:" + belt + ":" + k + ":" + questionId)` and take the first `count`, subject to: item-based types take at most one question per item (so 7 cloze from 7 lines means one per line); ordering windows must be distinct and must not share a start step; the dojo-kun ordering is one of its 4 shuffles.
-- Pool rule (check warns, does not fail): for each type, pool size at least 2 times its count, and at least 2 for a count of 1. This replaces the earlier per-section "2 times the question count" rule, which the dojo-kun section (8 questions, 8 source items) could never satisfy.
+- `minSteps` (ordering types only, default 5) is the smallest window the exam may draw; the guess-pass check uses it as the worst case. The exam pool excludes every ordering question with fewer than `minSteps` steps. Windows of 3 or 4 steps stay in the bank for lessons and practice; they are not drawn into an exam, not counted by the pool rule, and not used by the guess-pass check. A whole-kata ordering counts when the kata has at least `minSteps` steps. A kata shorter than `minSteps` contributes no exam ordering question.
+- Selection per section: process the section's types in the order listed in `types`. For each type, order its eligible pool by `hash("exam:" + belt + ":" + k + ":" + questionId)` and take the first `count`, subject to: at most one question per item **per section**, counted across all of the section's item-based types, not per type. An item used by an earlier type is skipped by later types. Example: the 20 white vocabulary questions use 20 different items even though three types are mixed, and 7 cloze from 7 lines means one per line. The check fails if the section has fewer distinct items than item-based questions. Ordering questions have no item, so the rule does not apply to them. Ordering windows must be distinct and must not share a start step; the dojo-kun ordering is one of its 4 shuffles.
+- Pool rule (check warns, does not fail): for each type, eligible pool size (after the `minSteps` exclusion) at least 2 times its count, and at least 2 for a count of 1. The check fails if the eligible pool is smaller than the count. This replaces the earlier per-section "2 times the question count" rule, which the dojo-kun section (8 questions, 8 source items) could never satisfy.
 
 ---
 
@@ -336,7 +336,7 @@ Question shapes are defined in section 5.6. Options for item-based questions are
 
 ### 6.3 Selection hash (the only "randomness")
 
-FNV-1a 32-bit over UTF-8 bytes. Exam questions for attempt k of a belt are chosen per section and per type as in section 5.6, ordered by `hash("exam:" + belt + ":" + k + ":" + questionId)`. Review variant for an item is `reviewCount mod variants`, over the item's questions with a non-null `gradedItem`. Same inputs give the same questions on both platforms and make every test reproducible. Retakes differ because `k` increases.
+FNV-1a 32-bit over UTF-8 bytes. Exam questions for attempt k of a belt are chosen per section and per type as in section 5.6, ordered by `hash("exam:" + belt + ":" + k + ":" + questionId)`. Review variant for an item is `reviewCount mod variants`, over the item's questions with a non-null `gradedItem`. The missed-item review pass (section 8.1) uses the same rule. Same inputs give the same questions on both platforms and make every test reproducible. Retakes differ because `k` increases.
 
 ### 6.4 Progress (on device)
 
@@ -363,13 +363,14 @@ Notes:
 - Module completion is derived, not stored: a module is complete when every item in it is `learned`. This avoids storing lesson IDs and makes content edits safe.
 - `inProgress` snapshots record the question IDs and `contentVersion`; if the version differs on open they are discarded (answered items are already saved, so no progress is lost; FR-015 loses only a mid-lesson position after a content update).
 - The `fsrs` block carries the algorithm in `settings`/schema notes (`fsrs-6`) so a future change of algorithm is a migration.
+- `needsMissedReview` is an ordered, deduplicated list of item IDs (never question IDs). It is written when a failed attempt is scored, shrinks as the review pass answers items, and is empty after a passed attempt or once the pass is complete (section 8.1).
 
 ### 6.5 Migration
 
 Two independent kinds, both pure functions with shared fixtures in `spec/vectors/migration/`:
 
 1. **Progress schema migration**: `schemaVersion` N to N+1 chain, run on load and on import. Before migrating, the previous document is kept as `progress.bak` (last known good). Progress newer than the app is not opened (read-only message), never downgraded.
-2. **Content migration** on `contentVersion` change, by ID: unknown IDs in progress are looked up in the package's retired map; if `replacedBy` exists, the record moves (on merge, keep the record with the higher stability); otherwise it is dropped from review without error (FR-062 AC2). New items start unlearned; their module becomes incomplete again, but graduation is never reversed (FR-047).
+2. **Content migration** on `contentVersion` change, by ID: unknown IDs in progress are looked up in the package's retired map; if `replacedBy` exists, the record moves (on merge, keep the record with the higher stability); otherwise it is dropped from review without error (FR-062 AC2). IDs in `needsMissedReview` follow the same `replacedBy` and retired rule. New items start unlearned; their module becomes incomplete again, but graduation is never reversed (FR-047).
 
 ---
 
@@ -441,11 +442,11 @@ Option C (owner decision). Content-defined (FR-041, FR-043); the values below ar
 | Kata | 10 | 4 (move N); ordering of at least 5 steps | 7 correct (70%) | `types: move-n 6, ordering 4`: 6 "what is move N", 4 ordering windows |
 
 - Total 38 questions. **Pass mark 80% overall** (31 of 38 correct, since 30 of 38 is 78.9%) **and every section at or above its minimum.** At about 12 seconds a question the exam takes about 8 minutes [Reasoning], close to the SM-3 median-session ceiling of 10 minutes; counts are content values, so they can shrink.
-- **Retake rule (proposed):** unlimited retakes, no clock cooldown (avoids time-zone and clock-change differences between platforms), but the student must first complete a practice pass over the items missed in the last attempt (`requireMissedReview`). Questions differ per attempt via the attempt number in the selection hash (section 6.3); the dojo-kun section varies through its 2 cloze variants per line and its 4 ordering shuffles.
-- Source: only the belt's own items (FR-044). Pool rule per type as in section 5.6 (the check warns below 2 times the type's count).
+- **Retake rule (proposed):** unlimited retakes, no clock cooldown (avoids time-zone and clock-change differences between platforms), but the student must first complete the missed-item review pass (`requireMissedReview`, defined in section 8.1). Questions differ per attempt via the attempt number in the selection hash (section 6.3); the dojo-kun section varies through its 2 cloze variants per line and its 4 ordering shuffles.
+- Source: only the belt's own items (FR-044). Pool rule per type as in section 5.6 (the check warns below 2 times the type's eligible pool count; windows below `minSteps` are not in the pool).
 - Eligibility: all modules of the belt complete (FR-040). R1a content sets `exam.enabled: false` because the kata section cannot be built until kata modules exist.
 
-**Guess-pass probability (FR-045).** Model: independent uniform random guesses. Per-question success: 1/options for multiple choice; 1/k! for ordering k steps (at least 1/120 for 5 steps, 1/5040 for the 7 dojo-kun lines).
+**Guess-pass probability (FR-045).** Model: independent uniform random guesses. Per-question success: 1/options for multiple choice; 1/k! for ordering k steps (at least 1/120 for 5 steps, 1/5040 for the 7 dojo-kun lines). Windows below `minSteps` are not in the exam pool, so they never enter this model.
 
 Passing requires every section minimum and the overall mark, so the pass probability is at most that of any single section. The first hand calculation below is deliberately conservative and is **a loose upper bound, not an expected value**:
 
@@ -457,6 +458,26 @@ Passing requires every section minimum and the overall mark, so the pass probabi
 **Exact joint value (what the check computes).** With the real per-question probabilities (ordering of the 7 dojo-kun lines at 1/5040, kata windows at 1/120), the section values are about 2.951e-5 (vocabulary), 1.3e-3 (dojo-kun) and 9.9e-6 (kata), and the joint probability including every section minimum and the 31-of-38 overall mark is about **4.5e-17**. The independent readiness review computed this exact value, and I re-derived the three section figures by hand and agree within rounding. The product of the three section probabilities alone, ignoring the overall mark, is about 3.8e-13 [Reasoning]. Implementers must treat the content check's dynamic-programming result as authoritative; the 4e-10 figure is never a test expectation. All of these sit far below the 1% target.
 
 The content check recomputes the exact joint probability by dynamic programming (heterogeneous per-question probabilities, section minimums, overall mark) and fails a belt above 1%. Caveat: real students can eliminate implausible distractors, so the 1% is a model bound; the distractor rules (same category for vocabulary, tokens of other lines for cloze) are what keep the model honest.
+
+### 8.1 needsMissedReview and the missed-item review pass
+
+**Derivation**, run once when a failed attempt is scored:
+1. A missed item-based question adds its `gradedItem`.
+2. A missed ordering question adds every item it covers: all steps of the kata window or whole-kata ordering, or all 7 dojo-kun lines. It has no `gradedItem` of its own.
+3. The list is deduplicated, follows the attempt's question order (section order from `belt.yaml`, then selection order), and **replaces** any earlier list, so it describes the last failed attempt only.
+4. A passed attempt, or `requireMissedReview: false`, leaves it empty.
+
+Example (also a vector): the attempt misses the vocabulary question on `voc.hiji-uchi`, the cloze on `dk.3`, the dojo-kun ordering, and a kata window over `ks.ichi.005` to `ks.ichi.009`. The list is `voc.hiji-uchi`, `dk.3`, `dk.1`, `dk.2`, `dk.4`, `dk.5`, `dk.6`, `dk.7` (`dk.3` is not repeated), then `ks.ichi.005` through `ks.ichi.009`.
+
+**The review pass.**
+- When the list is non-empty, the exam offers the pass instead of a retake. The pass is a review session whose queue is exactly the list.
+- It asks one graded question per item, chosen by the normal review-variant rule (section 6.3). Kata steps get their move-N question, dojo-kun lines their cloze question, vocabulary its three types.
+- It is graded as normal SRS review: the first answer is scheduled through `Scheduler` (wrong = Again, right = Good). It ignores due dates and the session cap. Interval equality for not-yet-due items follows section 7.3.
+- A wrong answer is re-asked once later in the same pass. The re-ask is not scheduled (ADR-0005).
+- An item leaves the list as soon as its first answer is saved. The pass is complete when every item has been answered once, that is, when the list is empty. It is persisted per answer, so a forced kill resumes with the remaining items. A final re-ask not reached does not block completion.
+- The retake unlocks when the list is empty. The new attempt increments `attempts` and uses the next `k` in the selection hash.
+
+The `exam-scoring` conformance vectors (story 7.1) include a `needsMissedReview` derivation case. Inputs are per-question results from a scored attempt and the output is the list. It covers a missed item-based question, a missed ordering question with overlap, a passed attempt, and `requireMissedReview: false`.
 
 ---
 
@@ -506,7 +527,7 @@ Recommendation: TestFlight for the R1a pilot; App Store at R1b. Both need the Ap
 
 ## 12. Parity governance (ADR-0007)
 
-- **Conformance vectors** (`spec/vectors/`): SRS sequences, selection (content fixture + progress + date + attempt number gives question IDs), exam scoring and graduation decisions, migration input and output, import validation cases. Generated from the TypeScript reference; both platforms consume them in their unit-test runners (Vitest, XCTest).
+- **Conformance vectors** (`spec/vectors/`): SRS sequences, selection (content fixture + progress + date + attempt number gives question IDs), exam scoring and graduation decisions, needsMissedReview derivation, migration input and output, import validation cases. Generated from the TypeScript reference; both platforms consume them in their unit-test runners (Vitest, XCTest).
 - **Fixtures** (`spec/fixtures/`): synthetic content packages and progress files. Each progress fixture names the content package it pairs with, so a scenario's `launch` is unambiguous. The fixture family itself is defined by story 1.2 (readiness finding 1, planner-owned).
 - **Acceptance scenarios** (`spec/acceptance/`): each scenario cites FR IDs and is written in a small fixed step vocabulary, compiled by the content tool to JSON; Playwright drives the web app, XCUITest drives iOS from the same JSON. This is "one shared acceptance suite" (NFR-040).
 
@@ -545,12 +566,13 @@ Score = likelihood x impact (L=1, M=2, H=3), max 9.
 | 9 | Stale or mixed content versions on web (service worker) | M | M | 4 | Hash in cache name; apply updates at next launch; release gate on hash equality. |
 | 10 | TestFlight builds expire after 90 days; App Review delay; Apple enrolment friction | M | M | 4 | Plan builds per 90 days during pilot; submit to App Store at R1b; enrol early. |
 | 11 | Third-party text or syllabus rights issue in a public repo (C-2, OPEN-06) | L | H | 3 | Provenance flag; owner confirms; licence decision (design.md open questions). |
-| 12 | Exam too long or pool too small | L | M | 2 | Counts are content values; check warns per type when the pool is under 2 times the type's count. |
+| 12 | Exam too long or pool too small | L | M | 2 | Counts are content values; check warns per type when the eligible pool is under 2 times the type's count. |
 | 13 | Japanese rendering or screen readers read romaji as English (NFR-012) | M | M | 4 | `lang` tagging on web, accessibility language on iOS, 10-entry manual check. |
 | 14 | Hosting terms change or the app is monetised later | L | L | 1 | Static files move to Cloudflare Pages unchanged. |
 | 15 | iOS CI cost or runner availability | L | M | 2 | Run XCUITest on a local Mac as a fallback; keep the iOS suite short. |
 | 16 | Kata steps add about 40 reviewable items, lengthening daily review | M | M | 4 | Session cap (`sessionSize`), belt filter, ordering windows excluded from SRS (section 5.6); revisit if the pilot reports review fatigue. |
 | 17 | Dojo-kun cloze is weak: only 6 other lines supply distractors, so students can eliminate by elimination of unrelated words | M | L | 2 | Author overrides (`distractors:`), per-section minimum, guess-pass check; revisit after the pilot. |
+| 18 | The missed-item review pass can be long, up to about 20 items after a missed dojo-kun ordering plus a kata window | M | L | 2 | One question per item; the list is replaced, not accumulated; revisit the all-steps attribution if the pilot reports that the pass discourages retakes. |
 
 ---
 

@@ -38,7 +38,7 @@ The seven capabilities are `content-model`, `lessons`, `kata-practice`, `srs-rev
 
 8. **Progress: one JSON document, localStorage on web and an atomic file on iOS, identical to the export format, derived module completion, `N to N+1` migrations with a backup** (ADR-0006). Alternatives: IndexedDB, SwiftData or Core Data (heavier, and export would need a second mapping).
 
-9. **Exam: content-defined sections with a per-section `types` mix, proposed defaults 20 vocabulary (min 14), 8 dojo-kun (7 cloze plus 1 ordering, min 6), 10 kata (6 move-N plus 4 ordering windows, min 7), overall 80% (31 of 38), unlimited retakes with a missed-items review first, guess-pass checked by the content tool** (ADR-0008). The earlier hand figure of about 4e-10 is a loose upper bound (it treats every ordering as a one-in-four guess); the exact joint value including the 31-of-38 mark is about 4.5e-17, and the content check's result is authoritative. Alternative: a quiz-only exam (A) or kata-only (B), not chosen by the owner.
+9. **Exam: content-defined sections with a per-section `types` mix, proposed defaults 20 vocabulary (min 14), 8 dojo-kun (7 cloze plus 1 ordering, min 6), 10 kata (6 move-N plus 4 ordering windows, min 7), overall 80% (31 of 38), unlimited retakes with a missed-items review first, guess-pass checked by the content tool** (ADR-0008). At most one question per item applies per section, across the section's item-based types, and the exam pool excludes ordering questions shorter than `minSteps`. For `needsMissedReview`, a missed item-based question adds its graded item and a missed ordering question adds all of its steps' items; the review pass asks one graded question per item as normal SRS review, and it is complete when every item has been answered once, which unlocks the retake (`docs/architecture.md` section 8.1). The earlier hand figure of about 4e-10 is a loose upper bound (it treats every ordering as a one-in-four guess); the exact joint value including the 31-of-38 mark is about 4.5e-17, and the content check's result is authoritative. Alternative: a quiz-only exam (A) or kata-only (B), not chosen by the owner.
 
 10. **Parity governance: shared vectors, fixtures and scenario JSON, a step vocabulary that includes relaunch, set-network, import and confirm, a shared test ID contract in `spec/test-ids.json`, a CI gate on equal `contentVersion`** (ADR-0007).
 
@@ -57,7 +57,8 @@ The seven capabilities are `content-model`, `lessons`, `kata-practice`, `srs-rev
 - [Migration bug loses progress] → Shared migration fixtures, `progress.bak`, refuse newer-than-app progress.
 - [Stale or mixed content on web] → Hash in the cache name, updates at next launch, release gate on equal hashes.
 - [TestFlight builds expire at 90 days; App Review delay] → Re-upload during the pilot; submit early for R1b.
-- [Exam too long (about 8 minutes) or pool too small] → Counts are content values; the check warns per type when the pool is under twice the type's count.
+- [Exam too long (about 8 minutes) or pool too small] → Counts are content values; the check warns per type when the eligible pool is under twice the type's count.
+- [Missed-item review pass is long after a missed ordering question (all steps added)] → One question per item; the list is replaced, not accumulated; revisit the all-steps attribution if the pilot reports that the pass discourages retakes.
 - [Kata steps add about 40 reviewable items] → Session cap and belt filter bound the load; ordering windows are excluded from SRS.
 - [Trade-off accepted] Duplicated logic and two test suites, in exchange for native UI, no bridge, and no server.
 

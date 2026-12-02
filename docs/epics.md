@@ -1,6 +1,6 @@
 # Keiko epics, release 1 (white belt)
 
-Source: `docs/prd.md` (draft 0.2, section 7 overrides), `docs/architecture.md` (revision 1.1), `docs/adr/`, and the change `openspec/changes/white-belt-release-1/`. Stories live in `docs/stories/`. The sequenced checklist is `openspec/changes/white-belt-release-1/tasks.md`; every task there names its story.
+Source: `docs/prd.md` (draft 0.2, section 7 overrides), `docs/architecture.md` (revision 1.1, revised after readiness rounds 1 to 3), `docs/adr/`, and the change `openspec/changes/white-belt-release-1/`. Stories live in `docs/stories/`. The sequenced checklist is `openspec/changes/white-belt-release-1/tasks.md`; every task there names its story.
 
 Milestones: R1a is the study loop (vocabulary, dojo-kun, lessons, review, progress, offline) on web and iOS, with the parity suite, the web deploy and a TestFlight pilot. R1b adds kata, the mixed exam, graduation to orange and the App Store release.
 
@@ -12,10 +12,10 @@ Milestones: R1a is the study loop (vocabulary, dojo-kun, lessons, review, progre
 | E4 Parity and delivery | Conformance vectors, shared acceptance scenarios with a web and an iOS runner, the web deploy and the TestFlight pilot build | R1a | 4.1 to 4.6 |
 | E5 White belt content | Owner-supplied, verified white belt vocabulary and dojo-kun content | R1a | 5.1, 5.2 |
 | E6 Kata | Owner-supplied kata content and kata practice on both platforms | R1b | 6.1 to 6.3 |
-| E7 Exam and graduation | The mixed exam, guess-proof check, graduation and the orange "content coming" state on both platforms | R1b | 7.1 to 7.3 |
+| E7 Exam and graduation | The mixed exam, guess-proof check, graduation and the orange "content coming" state on both platforms | R1b | 7.1 to 7.4 |
 | E8 R1b release | Full acceptance on both platforms with real content, then App Store submission | R1b | 8.1, 8.2 |
 
-32 stories in total.
+33 stories in total.
 
 ## Story map
 
@@ -48,10 +48,11 @@ Milestones: R1a is the study loop (vocabulary, dojo-kun, lessons, review, progre
 | 6.1 | Kata content (owner) | none (owner supply) |
 | 6.2 | Kata exercises: build and web | 1.5, 2.2, 2.3, 2.4, 4.1 |
 | 6.3 | Kata exercises on iOS | 3.2, 3.3, 3.4, 6.2 |
-| 7.1 | Exam definition, per-type pools, scoring and guess-pass check | 1.5, 4.1, 6.2 |
-| 7.2 | Web: exam, graduation and the orange state | 2.5, 6.2, 7.1 |
-| 7.3 | iOS: exam, graduation and the orange state | 3.3, 3.4, 6.3, 7.1 |
-| 8.1 | R1b acceptance and release readiness | 5.1, 5.2, 6.1, 6.2, 6.3, 7.1 to 7.3, 4.2 to 4.5 |
+| 7.1 | Exam definition, per-type pools and guess-pass check | 1.5, 4.1, 6.2 |
+| 7.2 | Exam selection, scoring, graduation decision and vectors (including `needsMissedReview`) | 4.1, 7.1 |
+| 7.3 | Web: exam, missed-item review pass, graduation and the orange state | 2.5, 6.2, 7.2 |
+| 7.4 | iOS: exam, missed-item review pass, graduation and the orange state | 3.3, 3.4, 6.3, 7.2, 7.3 |
+| 8.1 | R1b acceptance and release readiness | 5.1, 5.2, 6.1, 6.2, 6.3, 7.1 to 7.4, 4.2 to 4.5 |
 | 8.2 | App Store submission | 8.1, 4.6 |
 
 ## Synthetic fixture family (defined in story 1.2)
@@ -73,6 +74,7 @@ Owner-supplied content dependencies (code stories use synthetic fixtures and are
 
 ## Open questions
 
-1. Practice sequence length (planner decision, story 1.5): 2 questions per vocabulary item, so a 5-item lesson has 10 questions. The architecture is silent; confirm.
-2. Missed ordering questions and the retake review (stories 7.2 and 7.3): an ordering question has no graded item, so the assumption is that a miss adds all of its steps' items to `needsMissedReview`. Architect to confirm.
-3. Dojo-kun English is required by the content check (overrides a PRD working assumption). Owner to confirm.
+1. Practice sequence length (planner decision, story 1.5): 2 questions per vocabulary item, so a 5-item lesson has 10 questions, with types rotated per item so every lesson of 3 or more items covers all three types (story 1.5 AC-6); a kata lesson has 2 move N questions per step plus 1 window ordering (story 6.2 AC-2). The architecture is silent; confirm.
+2. Dojo-kun English is required by the content check (overrides a PRD working assumption). Owner to confirm.
+
+Owner working assumptions (owner to confirm; stories build on them): a missed exam ordering question adds all of its steps' items to `needsMissedReview` (kata window steps, or all 7 dojo-kun lines); the review pass before a retake is graded as normal SRS review; dojo-kun English stays required in content. `needsMissedReview` and the review pass are defined in architecture section 8.1 (stories 7.2 to 7.4).

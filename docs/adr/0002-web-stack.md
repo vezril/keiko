@@ -10,7 +10,7 @@ The web app must work fully offline after first load (FR-060), store progress lo
 - TypeScript (strict), Vite, React for the UI, no router library (screens driven by app state), no state library (a reducer in the pure core).
 - Core in `web/src/core` with no DOM or React imports; unit tests with Vitest; end-to-end and accessibility audit with Playwright (with an axe-based check).
 - Offline: a service worker precaching the app shell and `keiko-content.json`, generated with vite-plugin-pwa (builds on Workbox) [vite-pwa docs]. Updates apply at next launch.
-- Only runtime dependencies: React and ts-fsrs. Node 24 in CI and local, pinned by `.nvmrc`.
+- Only runtime dependencies: react, react-dom and ts-fsrs. Node 24 in CI and local, pinned by `.nvmrc`.
 - Static output only; no server code.
 
 ## Consequences

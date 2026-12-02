@@ -55,8 +55,9 @@ Rules:
 
 ## 8. R1b Exam, graduation and release (epics E7 and E8)
 
-- [ ] 8.1 Story 7.1: Exam definition, per-type pools, scoring rules and guess-pass check (docs/stories/7-1-exam-pool-scoring-and-guess-pass-check.md)
-- [ ] 8.2 Story 7.2: Web exam, graduation and the orange "content coming" state (docs/stories/7-2-web-exam-graduation-and-orange-state.md)
-- [ ] 8.3 Story 7.3: iOS exam, graduation and the orange "content coming" state (docs/stories/7-3-ios-exam-graduation-and-orange-state.md)
-- [ ] 8.4 Story 8.1: R1b acceptance on both platforms and release readiness, needs the content from Stories 5.1, 5.2 and 6.1 (docs/stories/8-1-r1b-acceptance-and-release-readiness.md)
-- [ ] 8.5 Story 8.2: App Store submission, needs the owner's App Store Connect access (docs/stories/8-2-app-store-submission.md)
+- [ ] 8.1 Story 7.1: Exam definition, per-type pools and guess-pass check (docs/stories/7-1-exam-definition-pools-and-guess-pass-check.md)
+- [ ] 8.2 Story 7.2: Exam selection, scoring, graduation decision and vectors, including `needsMissedReview` (docs/stories/7-2-exam-selection-scoring-and-vectors.md)
+- [ ] 8.3 Story 7.3: Web exam, missed-item review pass, graduation and the orange "content coming" state (docs/stories/7-3-web-exam-graduation-and-orange-state.md)
+- [ ] 8.4 Story 7.4: iOS exam, missed-item review pass, graduation and the orange "content coming" state (docs/stories/7-4-ios-exam-graduation-and-orange-state.md)
+- [ ] 8.5 Story 8.1: R1b acceptance on both platforms and release readiness, needs the content from Stories 5.1, 5.2 and 6.1 (docs/stories/8-1-r1b-acceptance-and-release-readiness.md)
+- [ ] 8.6 Story 8.2: App Store submission, needs the owner's App Store Connect access (docs/stories/8-2-app-store-submission.md)
