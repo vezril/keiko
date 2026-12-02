@@ -1,0 +1,19 @@
+id: mod.white.strikes
+type: vocabulary
+position: 6
+title:
+  en: Hand techniques
+  fr: Techniques de main
+# Lesson 1 the six parts, lesson 2 the three named strikes built from them
+# (owner's parts-first rule).
+lessons: [6, 3]
+items:
+  - voc.tsuki
+  - voc.uchi
+  - voc.seiken
+  - voc.hiji
+  - voc.uraken
+  - voc.shuto
+  - voc.hiji-uchi
+  - voc.uraken-uchi
+  - voc.shuto-uchi

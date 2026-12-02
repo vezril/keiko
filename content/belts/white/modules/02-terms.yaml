@@ -1,0 +1,12 @@
+id: mod.white.terms
+type: vocabulary
+position: 2
+title:
+  en: Dojo words
+  fr: Mots du dojo
+lessons: [4]
+items:
+  - voc.kyokushin
+  - voc.taikyoku
+  - voc.kata
+  - voc.kihon

@@ -1,0 +1,19 @@
+id: mod.white.numbers
+type: vocabulary
+position: 1
+title:
+  en: Counting
+  fr: Compter
+# 10 items in two lessons of 5.
+lessons: [5, 5]
+items:
+  - voc.ichi
+  - voc.ni
+  - voc.san
+  - voc.shi
+  - voc.go
+  - voc.roku
+  - voc.shichi
+  - voc.hachi
+  - voc.kyuu
+  - voc.juu

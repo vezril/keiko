@@ -1,0 +1,93 @@
+# The ID ledger (FR-008, architecture 6.1).
+#
+# Every ID the content has ever used. IDs are assigned once, are opaque to
+# meaning, and are NEVER reused for a different thing: a student's progress is
+# keyed by these strings, so reusing an ID would silently attach one item's
+# review history to another.
+#
+# Maintained by `npm run -w @keiko/content ledger -- --write`, which adds new
+# IDs and retires dropped ones. It deliberately does not fill in `replacedBy`:
+# deciding that a renamed item is still the same item decides whether a
+# student's progress moves or is dropped, and that is the author's call.
+#
+# To rename an item: keep its ID. To replace an item: retire the old ID with
+# `replacedBy` pointing at the new one.
+
+ids:
+  - belt.orange
+  - belt.white
+  - dk.1
+  - dk.2
+  - dk.3
+  - dk.4
+  - dk.5
+  - dk.6
+  - dk.7
+  - mod.white.blocks
+  - mod.white.dojo-kun
+  - mod.white.kicks
+  - mod.white.levels
+  - mod.white.numbers
+  - mod.white.stances
+  - mod.white.strikes
+  - mod.white.terms
+  - req.white.blocks
+  - req.white.direction
+  - req.white.dojo-kun
+  - req.white.kicks
+  - req.white.levels
+  - req.white.numbers
+  - req.white.stances
+  - req.white.strikes
+  - req.white.terms
+  - voc.barai
+  - voc.chudan
+  - voc.dachi
+  - voc.gedan
+  - voc.gedan-barai
+  - voc.geri
+  - voc.go
+  - voc.hachi
+  - voc.heiko
+  - voc.heiko-dachi
+  - voc.hiji
+  - voc.hiji-uchi
+  - voc.hiza
+  - voc.hiza-geri
+  - voc.ichi
+  - voc.jodan
+  - voc.jodan-uke
+  - voc.juji
+  - voc.juji-uke
+  - voc.juu
+  - voc.kata
+  - voc.kiba
+  - voc.kiba-dachi
+  - voc.kihon
+  - voc.kin
+  - voc.kin-geri
+  - voc.kyokushin
+  - voc.kyuu
+  - voc.mae
+  - voc.mae-geri
+  - voc.musubi
+  - voc.musubi-dachi
+  - voc.ni
+  - voc.roku
+  - voc.san
+  - voc.seiken
+  - voc.shi
+  - voc.shichi
+  - voc.shuto
+  - voc.shuto-uchi
+  - voc.taikyoku
+  - voc.tsuki
+  - voc.uchi
+  - voc.uke
+  - voc.uraken
+  - voc.uraken-uchi
+  - voc.zenkutsu
+  - voc.zenkutsu-dachi
+
+# No IDs have been retired yet.
+retired: {}

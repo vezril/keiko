@@ -1,0 +1,19 @@
+id: mod.white.stances
+type: vocabulary
+position: 4
+title:
+  en: Stances
+  fr: Positions
+# Lesson 1 teaches the five part words, lesson 2 the four stance names built
+# from them (owner's parts-first rule).
+lessons: [5, 4]
+items:
+  - voc.dachi
+  - voc.heiko
+  - voc.zenkutsu
+  - voc.kiba
+  - voc.musubi
+  - voc.heiko-dachi
+  - voc.zenkutsu-dachi
+  - voc.kiba-dachi
+  - voc.musubi-dachi

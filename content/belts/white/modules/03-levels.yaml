@@ -1,0 +1,14 @@
+id: mod.white.levels
+type: vocabulary
+position: 3
+title:
+  en: Levels and direction
+  fr: Niveaux et direction
+# These four qualify the technique names taught in later modules, so they
+# come before any technique that uses them (owner's parts-first rule).
+lessons: [4]
+items:
+  - voc.jodan
+  - voc.chudan
+  - voc.gedan
+  - voc.mae

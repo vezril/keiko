@@ -1,0 +1,57 @@
+# Spaced repetition settings (ADR-0005, architecture section 7).
+#
+# Every value here is pinned deliberately. A library default must never be
+# used by accident, because the defaults are actively wrong for Keiko:
+# ts-fsrs 6.0.1 defaults to FSRS-7 with enableShortTerm true and learning
+# steps of 1m/10m, which schedules a new card minutes out. Keiko stores
+# calendar dates only, so scheduling must be in whole days.
+#
+# Verified against ts-fsrs 6.0.1 on 2026-12-02:
+#   - FSRS-6 with this configuration gives a first Good a due date 3 days out
+#     and a first Again 1 day out, both whole days.
+#   - FSRS-7 with the same configuration gives a first Again 3 seconds out,
+#     which is why `version` must be stated and never left to the library.
+#   - scheduledDays is always an integer; the card state never leaves Review.
+
+algorithm: fsrs-6
+
+# Target probability of recall when an item comes up for review.
+requestRetention: 0.9
+
+# Cap on any single interval, in days.
+maximumInterval: 365
+
+# Off: scheduling must be reproducible for the conformance vectors.
+enableFuzz: false
+
+# Off, with both step lists empty: this is what keeps intervals in whole days.
+enableShortTerm: false
+learningSteps: []
+relearningSteps: []
+
+# The FSRS-6 preset, 21 weights, copied from ts-fsrs 6.0.1 `default_w`.
+# The last value (0.1542) is the FSRS-6 decay and matches FSRS6_DEFAULT_DECAY.
+# These are population-fitted defaults, not tuned to this content: Keiko has
+# no review history to optimise from, and will not collect any (NFR-020).
+weights:
+  - 0.212
+  - 1.2931
+  - 2.3065
+  - 8.2956
+  - 6.4133
+  - 0.8334
+  - 3.0194
+  - 0.001
+  - 1.8722
+  - 0.1666
+  - 0.796
+  - 1.4835
+  - 0.0614
+  - 0.2629
+  - 1.6483
+  - 0.6014
+  - 1.8729
+  - 0.5425
+  - 0.0912
+  - 0.0658
+  - 0.1542

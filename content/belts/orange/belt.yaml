@@ -1,0 +1,19 @@
+id: belt.orange
+name:
+  en: Orange belt
+  fr: Ceinture orange
+
+# Orange exists in release 1 only as the belt a white belt graduates into
+# (FR-046, NG-1). It has no modules and no requirements yet, so the app shows
+# it as "content coming". Its own syllabus is a later release, and adding it
+# will be a content-only change.
+modules: []
+requirements: []
+
+exam:
+  enabled: false
+  passPct: 80
+  retake:
+    requireMissedReview: true
+    cooldownHours: 0
+  sections: []

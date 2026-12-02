@@ -1,0 +1,94 @@
+# General dojo terms, and the levels and direction that qualify technique
+# names. Learning these first is what makes the compound technique names
+# readable later: a student who knows `gedan` and `barai` can read
+# `gedan barai` instead of memorising it as one opaque sound.
+#
+# All entries unverified pending the owner's correction pass (FR-004).
+
+- id: voc.kyokushin
+  kanji: 極真
+  romaji: kyokushin
+  en: ultimate truth
+  fr: vérité ultime
+  category: term
+  verification: unverified
+  notes:
+    en: "The name of the style: kyoku (ultimate) and shin (truth, reality)."
+    fr: "Le nom du style : kyoku (ultime) et shin (vérité, réalité)."
+
+- id: voc.taikyoku
+  kanji: 太極
+  romaji: taikyoku
+  en: grand ultimate
+  fr: grand ultime
+  category: term
+  verification: unverified
+  notes:
+    en: "The name shared by the first kata; also read as the grand beginning."
+    fr: "Le nom des premiers kata; aussi traduit par le grand commencement."
+
+- id: voc.kata
+  kanji: 型
+  romaji: kata
+  en: form
+  fr: forme
+  category: term
+  verification: unverified
+  notes:
+    en: "A fixed sequence of techniques practised in order."
+    fr: "Une séquence fixe de techniques pratiquée dans l'ordre."
+
+- id: voc.kihon
+  kanji: 基本
+  romaji: kihon
+  en: basics
+  fr: les bases
+  category: term
+  verification: unverified
+  notes:
+    en: "Fundamental technique practised on the spot or moving, usually on a count."
+    fr: "Technique fondamentale pratiquée sur place ou en déplacement, au compte."
+
+- id: voc.jodan
+  kanji: 上段
+  romaji: jodan
+  en: upper level
+  fr: niveau haut
+  category: level
+  verification: unverified
+  notes:
+    en: "Head and neck height. Qualifies a technique: jodan uke is an upper block."
+    fr: "Hauteur de la tête et du cou. Qualifie une technique : jodan uke est un blocage haut."
+
+- id: voc.chudan
+  kanji: 中段
+  romaji: chudan
+  en: middle level
+  fr: niveau moyen
+  category: level
+  verification: unverified
+  notes:
+    en: "Torso height, from belt to shoulders."
+    fr: "Hauteur du torse, de la ceinture aux épaules."
+
+- id: voc.gedan
+  kanji: 下段
+  romaji: gedan
+  en: lower level
+  fr: niveau bas
+  category: level
+  verification: unverified
+  notes:
+    en: "Below the belt. Qualifies a technique: gedan barai is a lower sweep."
+    fr: "Sous la ceinture. Qualifie une technique : gedan barai est un balayage bas."
+
+- id: voc.mae
+  kanji: 前
+  romaji: mae
+  en: front
+  fr: avant
+  category: direction
+  verification: unverified
+  notes:
+    en: "Direction, not a technique on its own: mae geri is a front kick."
+    fr: "Une direction, pas une technique en soi : mae geri est un coup de pied de face."

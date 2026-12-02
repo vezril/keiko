@@ -1,0 +1,99 @@
+# Counting, 1 to 10 (ichi to juu). Used for counting repetitions in kihon and
+# for calling kata steps.
+#
+# EVERY ENTRY IS `unverified` UNTIL THE OWNER CONFIRMS IT. The owner supplied
+# the romaji list; kanji, English and French below are drafted and need a
+# correction pass before any release build (FR-004).
+#
+# Two romaji spellings need an owner ruling, noted per entry:
+#   - the owner wrote "sichi"; the standard romanisation is "shichi"
+#   - the owner wrote "jyuu"; the standard romanisation is "juu"
+
+- id: voc.ichi
+  kanji: 一
+  romaji: ichi
+  en: one
+  fr: un
+  category: number
+  verification: unverified
+
+- id: voc.ni
+  kanji: 二
+  romaji: ni
+  en: two
+  fr: deux
+  category: number
+  verification: unverified
+
+- id: voc.san
+  kanji: 三
+  romaji: san
+  en: three
+  fr: trois
+  category: number
+  verification: unverified
+
+- id: voc.shi
+  kanji: 四
+  romaji: shi
+  en: four
+  fr: quatre
+  category: number
+  verification: unverified
+  notes:
+    en: "Counted as shi in the dojo; yon is the everyday Japanese alternative."
+    fr: "Compté shi au dojo; yon est l'autre forme courante en japonais."
+
+- id: voc.go
+  kanji: 五
+  romaji: go
+  en: five
+  fr: cinq
+  category: number
+  verification: unverified
+
+- id: voc.roku
+  kanji: 六
+  romaji: roku
+  en: six
+  fr: six
+  category: number
+  verification: unverified
+
+- id: voc.shichi
+  kanji: 七
+  romaji: shichi
+  en: seven
+  fr: sept
+  category: number
+  verification: unverified
+  notes:
+    en: "Owner's list spells this sichi. Standard romanisation is shichi. Owner to rule."
+    fr: "La liste du propriétaire écrit sichi. La romanisation standard est shichi. À confirmer."
+
+- id: voc.hachi
+  kanji: 八
+  romaji: hachi
+  en: eight
+  fr: huit
+  category: number
+  verification: unverified
+
+- id: voc.kyuu
+  kanji: 九
+  romaji: kyuu
+  en: nine
+  fr: neuf
+  category: number
+  verification: unverified
+
+- id: voc.juu
+  kanji: 十
+  romaji: juu
+  en: ten
+  fr: dix
+  category: number
+  verification: unverified
+  notes:
+    en: "Owner's list spells this jyuu. Standard romanisation is juu. Owner to rule."
+    fr: "La liste du propriétaire écrit jyuu. La romanisation standard est juu. À confirmer."

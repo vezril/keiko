@@ -1,0 +1,71 @@
+# Kicks (geri) and their targets. Parts first, then the techniques.
+#
+# `mae` lives in terms.yaml with the other qualifiers, so by the time the
+# kicks module is reached the student already knows it and `mae geri` reads
+# as front plus kick.
+#
+# All entries unverified pending the owner's correction pass (FR-004).
+
+# --- the parts ------------------------------------------------------------
+
+- id: voc.geri
+  kanji: 蹴り
+  romaji: geri
+  en: kick
+  fr: coup de pied
+  category: kick
+  verification: unverified
+  notes:
+    en: "The word that ends every kick name. On its own it is read keri."
+    fr: "Le mot qui termine chaque nom de coup de pied. Seul, il se lit keri."
+
+- id: voc.kin
+  kanji: 金
+  romaji: kin
+  en: groin
+  fr: aine
+  category: kick
+  verification: unverified
+
+- id: voc.hiza
+  kanji: 膝
+  romaji: hiza
+  en: knee
+  fr: genou
+  category: kick
+  verification: unverified
+
+# --- the kicks ------------------------------------------------------------
+
+- id: voc.kin-geri
+  kanji: 金蹴り
+  romaji: kin geri
+  en: groin kick
+  fr: coup de pied à l'aine
+  category: kick
+  verification: unverified
+  notes:
+    en: "Snapping kick upward with the instep or ball of the foot."
+    fr: "Coup de pied fouetté vers le haut avec le dessus ou la plante du pied."
+
+- id: voc.mae-geri
+  kanji: 前蹴り
+  romaji: mae geri
+  en: front kick
+  fr: coup de pied de face
+  category: kick
+  verification: unverified
+  notes:
+    en: "Straight kick to the front with the ball of the foot."
+    fr: "Coup de pied droit vers l'avant avec la plante du pied."
+
+- id: voc.hiza-geri
+  kanji: 膝蹴り
+  romaji: hiza geri
+  en: knee kick
+  fr: coup de genou
+  category: kick
+  verification: unverified
+  notes:
+    en: "Strike upward with the knee, usually from a grab."
+    fr: "Frappe vers le haut avec le genou, généralement depuis une saisie."

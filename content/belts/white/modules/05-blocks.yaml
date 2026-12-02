@@ -1,0 +1,15 @@
+id: mod.white.blocks
+type: vocabulary
+position: 5
+title:
+  en: Blocks
+  fr: Blocages
+# Lesson 1 the parts, lesson 2 the techniques (owner's parts-first rule).
+lessons: [3, 3]
+items:
+  - voc.uke
+  - voc.barai
+  - voc.juji
+  - voc.gedan-barai
+  - voc.jodan-uke
+  - voc.juji-uke

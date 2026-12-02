@@ -1,0 +1,15 @@
+id: mod.white.kicks
+type: vocabulary
+position: 7
+title:
+  en: Kicks
+  fr: Coups de pied
+# Lesson 1 the parts, lesson 2 the kicks. `mae` was taught in module 3.
+lessons: [3, 3]
+items:
+  - voc.geri
+  - voc.kin
+  - voc.hiza
+  - voc.kin-geri
+  - voc.mae-geri
+  - voc.hiza-geri

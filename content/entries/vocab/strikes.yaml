@@ -1,0 +1,95 @@
+# Hand techniques: the striking surfaces and the two actions (tsuki, a
+# thrust; uchi, a strike), then the named techniques built from them.
+#
+# All entries unverified pending the owner's correction pass (FR-004).
+
+# --- the parts ------------------------------------------------------------
+
+- id: voc.tsuki
+  kanji: 突き
+  romaji: tsuki
+  en: punch
+  fr: coup de poing
+  category: strike
+  verification: unverified
+  notes:
+    en: "A straight thrust along the line of the arm."
+    fr: "Une poussée droite dans l'axe du bras."
+
+- id: voc.uchi
+  kanji: 打ち
+  romaji: uchi
+  en: strike
+  fr: frappe
+  category: strike
+  verification: unverified
+  notes:
+    en: "A strike that travels on an arc, as opposed to the straight tsuki."
+    fr: "Une frappe en arc, par opposition au tsuki droit."
+
+- id: voc.seiken
+  kanji: 正拳
+  romaji: seiken
+  en: forefist
+  fr: avant du poing
+  category: strike
+  verification: unverified
+  notes:
+    en: "The two large knuckles of the closed fist, the main punching surface."
+    fr: "Les deux grosses jointures du poing fermé, la principale surface de frappe."
+
+- id: voc.hiji
+  kanji: 肘
+  romaji: hiji
+  en: elbow
+  fr: coude
+  category: strike
+  verification: unverified
+
+- id: voc.uraken
+  kanji: 裏拳
+  romaji: uraken
+  en: back fist
+  fr: revers du poing
+  category: strike
+  verification: unverified
+  notes:
+    en: "The back of the knuckles: ura (reverse) and ken (fist)."
+    fr: "Le dos des jointures : ura (revers) et ken (poing)."
+
+- id: voc.shuto
+  kanji: 手刀
+  romaji: shuto
+  en: knife hand
+  fr: tranchant de la main
+  category: strike
+  verification: unverified
+  notes:
+    en: "The open hand's outer edge: shu (hand) and to (sword)."
+    fr: "Le tranchant externe de la main ouverte : shu (main) et to (sabre)."
+
+# --- the techniques -------------------------------------------------------
+
+- id: voc.hiji-uchi
+  kanji: 肘打ち
+  romaji: hiji uchi
+  en: elbow strike
+  fr: frappe du coude
+  category: strike
+  verification: unverified
+
+- id: voc.uraken-uchi
+  kanji: 裏拳打ち
+  romaji: uraken uchi
+  en: back fist strike
+  fr: frappe du revers du poing
+  category: strike
+  verification: unverified
+
+- id: voc.shuto-uchi
+  kanji: 手刀打ち
+  romaji: shuto uchi
+  en: knife hand strike
+  fr: frappe du tranchant de la main
+  category: strike
+  verification: unverified

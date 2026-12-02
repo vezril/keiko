@@ -1,0 +1,20 @@
+# The belt order is fixed (FR-001). Release 1 ships White only; Orange is
+# present as the graduation target and has no modules of its own yet (NG-1).
+#
+# Adding a later belt is a content-only change: add it here, add
+# belts/<dir>/belt.yaml with its modules, run `make check`, open a pull
+# request. No code changes (FR-070, SM-5).
+
+- id: belt.white
+  dir: white
+  order: 1
+  name:
+    en: White belt
+    fr: Ceinture blanche
+
+- id: belt.orange
+  dir: orange
+  order: 2
+  name:
+    en: Orange belt
+    fr: Ceinture orange

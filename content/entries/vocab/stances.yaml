@@ -1,0 +1,103 @@
+# Stances (dachi). The part words come first in this file and the stances
+# module teaches them in a lesson of their own, because `dachi` plus a
+# qualifier is the whole pattern: once a student knows that `dachi` means
+# stance, the four stance names stop being four unrelated sounds.
+#
+# All entries unverified pending the owner's correction pass (FR-004).
+
+# --- the parts ------------------------------------------------------------
+
+- id: voc.dachi
+  kanji: 立ち
+  romaji: dachi
+  en: stance
+  fr: position
+  category: stance
+  verification: unverified
+  notes:
+    en: "The word that ends every stance name. On its own it is read tachi."
+    fr: "Le mot qui termine chaque nom de position. Seul, il se lit tachi."
+
+- id: voc.heiko
+  kanji: 平行
+  romaji: heiko
+  en: parallel
+  fr: parallèle
+  category: stance
+  verification: unverified
+
+- id: voc.zenkutsu
+  kanji: 前屈
+  romaji: zenkutsu
+  en: front bent
+  fr: fléchi vers l'avant
+  category: stance
+  verification: unverified
+  notes:
+    en: "Literally bending forward: zen (front) and kutsu (bend)."
+    fr: "Littéralement fléchi vers l'avant : zen (avant) et kutsu (flexion)."
+
+- id: voc.kiba
+  kanji: 騎馬
+  romaji: kiba
+  en: horse riding
+  fr: à cheval
+  category: stance
+  verification: unverified
+
+- id: voc.musubi
+  kanji: 結び
+  romaji: musubi
+  en: joined
+  fr: joint
+  category: stance
+  verification: unverified
+  notes:
+    en: "Joined or tied together, describing the heels."
+    fr: "Joint ou attaché, en parlant des talons."
+
+# --- the stances ----------------------------------------------------------
+
+- id: voc.heiko-dachi
+  kanji: 平行立ち
+  romaji: heiko dachi
+  en: parallel stance
+  fr: position parallèle
+  category: stance
+  verification: unverified
+  notes:
+    en: "Feet shoulder width apart, pointing straight ahead."
+    fr: "Pieds écartés à la largeur des épaules, orientés droit devant."
+
+- id: voc.zenkutsu-dachi
+  kanji: 前屈立ち
+  romaji: zenkutsu dachi
+  en: front stance
+  fr: position avancée
+  category: stance
+  verification: unverified
+  notes:
+    en: "Long stance, front knee bent over the toes, back leg straight."
+    fr: "Position longue, genou avant fléchi au-dessus des orteils, jambe arrière tendue."
+
+- id: voc.kiba-dachi
+  kanji: 騎馬立ち
+  romaji: kiba dachi
+  en: horse stance
+  fr: position du cavalier
+  category: stance
+  verification: unverified
+  notes:
+    en: "Wide stance, knees pushed out, weight even, as if sitting on a horse."
+    fr: "Position large, genoux poussés vers l'extérieur, poids réparti, comme assis à cheval."
+
+- id: voc.musubi-dachi
+  kanji: 結び立ち
+  romaji: musubi dachi
+  en: heels together stance
+  fr: position talons joints
+  category: stance
+  verification: unverified
+  notes:
+    en: "Heels together, toes open outward. The formal standing position."
+    fr: "Talons joints, pointes ouvertes vers l'extérieur. La position formelle."

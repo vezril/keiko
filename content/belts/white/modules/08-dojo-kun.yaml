@@ -1,0 +1,17 @@
+id: mod.white.dojo-kun
+type: dojo-kun
+position: 8
+title:
+  en: The dojo-kun
+  fr: Le dojo-kun
+# All 7 lines in one lesson: they are recited as a whole, so splitting them
+# would teach half a text.
+lessons: [7]
+items:
+  - dk.1
+  - dk.2
+  - dk.3
+  - dk.4
+  - dk.5
+  - dk.6
+  - dk.7

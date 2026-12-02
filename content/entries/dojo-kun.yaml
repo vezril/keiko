@@ -1,0 +1,82 @@
+# The dojo-kun: 7 lines (FR-005).
+#
+# ############################################################################
+# PLACEHOLDER CONTENT. The owner will supply the real dojo-kun text.
+#
+# The Japanese, romaji, English and French below are Latin filler, NOT the
+# dojo-kun. They exist so the lessons, cloze exercises, ordering question and
+# review loop can be built and tested against a real 7-line shape before the
+# text arrives (story 5.2).
+#
+# Every line is `unverified`, so `make release` refuses to build a release
+# package while this placeholder is still here (FR-004). That is deliberate:
+# shipping invented dojo-kun text to students would be the worst possible
+# content failure.
+#
+# Still needed from the owner (story 5.2):
+#   - the English text of all 7 lines
+#   - the canonical dojo variant for lines 3 and 4
+#   - a ruling on the French wording
+# ############################################################################
+
+- id: dk.1
+  line: 1
+  japanese: PLACEHOLDER 一
+  romaji: primum nobis animum fortem colere
+  en: Placeholder line one, awaiting the dojo text
+  fr: Texte provisoire, ligne un, en attente du texte du dojo
+  verification: unverified
+
+- id: dk.2
+  line: 2
+  japanese: PLACEHOLDER 二
+  romaji: secundum viam veritatis sequi debemus
+  en: Placeholder line two, awaiting the dojo text
+  fr: Texte provisoire, ligne deux, en attente du texte du dojo
+  verification: unverified
+
+- id: dk.3
+  line: 3
+  japanese: PLACEHOLDER 三
+  romaji: tertium virtutem cordis maximam habere
+  en: Placeholder line three, awaiting the dojo text
+  fr: Texte provisoire, ligne trois, en attente du texte du dojo
+  verification: unverified
+  notes:
+    en: "The owner must confirm the canonical dojo variant for this line."
+    fr: "Le propriétaire doit confirmer la variante canonique du dojo pour cette ligne."
+
+- id: dk.4
+  line: 4
+  japanese: PLACEHOLDER 四
+  romaji: quartum regulas semper observare studeamus
+  en: Placeholder line four, awaiting the dojo text
+  fr: Texte provisoire, ligne quatre, en attente du texte du dojo
+  verification: unverified
+  notes:
+    en: "The owner must confirm the canonical dojo variant for this line."
+    fr: "Le propriétaire doit confirmer la variante canonique du dojo pour cette ligne."
+
+- id: dk.5
+  line: 5
+  japanese: PLACEHOLDER 五
+  romaji: quintum magistros atque socios honorare
+  en: Placeholder line five, awaiting the dojo text
+  fr: Texte provisoire, ligne cinq, en attente du texte du dojo
+  verification: unverified
+
+- id: dk.6
+  line: 6
+  japanese: PLACEHOLDER 六
+  romaji: sextum superbiam numquam animo ferre
+  en: Placeholder line six, awaiting the dojo text
+  fr: Texte provisoire, ligne six, en attente du texte du dojo
+  verification: unverified
+
+- id: dk.7
+  line: 7
+  japanese: PLACEHOLDER 七
+  romaji: septimum spiritum perpetuo custodire valeamus
+  en: Placeholder line seven, awaiting the dojo text
+  fr: Texte provisoire, ligne sept, en attente du texte du dojo
+  verification: unverified

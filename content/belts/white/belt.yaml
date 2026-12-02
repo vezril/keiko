@@ -1,0 +1,190 @@
+id: belt.white
+name:
+  en: White belt
+  fr: Ceinture blanche
+
+# Study order. Modules unlock in this order (FR-016), and positions in the
+# module files must match it 1 to 8 (FR-002).
+#
+# The order is deliberate: counting and the dojo words come first as an easy
+# start, then the levels and direction that qualify technique names, and only
+# then the techniques themselves. Within each technique module the part words
+# are taught in their own lesson before the compound names.
+#
+# The kata module (Taikyoku Sono Ichi and Ni) is not here yet: the owner has
+# still to supply the corrected step sequences (story 6.1). It will be added
+# after the dojo-kun, because every vocabulary and dojo-kun module must come
+# before any kata module (FR-017).
+modules:
+  - mod.white.numbers
+  - mod.white.terms
+  - mod.white.levels
+  - mod.white.stances
+  - mod.white.blocks
+  - mod.white.strikes
+  - mod.white.kicks
+  - mod.white.dojo-kun
+
+# The syllabus grouping the dojo grades on (FR-007). Separate from modules:
+# a module is a unit of study, a requirement is what the belt demands.
+requirements:
+  - id: req.white.numbers
+    category: number
+    title:
+      en: Counting one to ten
+      fr: Compter de un à dix
+    items:
+      - voc.ichi
+      - voc.ni
+      - voc.san
+      - voc.shi
+      - voc.go
+      - voc.roku
+      - voc.shichi
+      - voc.hachi
+      - voc.kyuu
+      - voc.juu
+
+  - id: req.white.terms
+    category: term
+    title:
+      en: Dojo terms
+      fr: Termes du dojo
+    items:
+      - voc.kyokushin
+      - voc.taikyoku
+      - voc.kata
+      - voc.kihon
+
+  - id: req.white.levels
+    category: level
+    title:
+      en: Levels
+      fr: Niveaux
+    items:
+      - voc.jodan
+      - voc.chudan
+      - voc.gedan
+
+  - id: req.white.direction
+    category: direction
+    title:
+      en: Direction
+      fr: Direction
+    items:
+      - voc.mae
+
+  - id: req.white.stances
+    category: stance
+    title:
+      en: Stances
+      fr: Positions
+    items:
+      - voc.dachi
+      - voc.heiko
+      - voc.zenkutsu
+      - voc.kiba
+      - voc.musubi
+      - voc.heiko-dachi
+      - voc.zenkutsu-dachi
+      - voc.kiba-dachi
+      - voc.musubi-dachi
+
+  - id: req.white.blocks
+    category: block
+    title:
+      en: Blocks
+      fr: Blocages
+    items:
+      - voc.uke
+      - voc.barai
+      - voc.juji
+      - voc.gedan-barai
+      - voc.jodan-uke
+      - voc.juji-uke
+
+  - id: req.white.strikes
+    category: strike
+    title:
+      en: Hand techniques
+      fr: Techniques de main
+    items:
+      - voc.tsuki
+      - voc.uchi
+      - voc.seiken
+      - voc.hiji
+      - voc.uraken
+      - voc.shuto
+      - voc.hiji-uchi
+      - voc.uraken-uchi
+      - voc.shuto-uchi
+
+  - id: req.white.kicks
+    category: kick
+    title:
+      en: Kicks
+      fr: Coups de pied
+    items:
+      - voc.geri
+      - voc.kin
+      - voc.hiza
+      - voc.kin-geri
+      - voc.mae-geri
+      - voc.hiza-geri
+
+  - id: req.white.dojo-kun
+    category: dojo-kun
+    title:
+      en: The dojo-kun
+      fr: Le dojo-kun
+    items:
+      - dk.1
+      - dk.2
+      - dk.3
+      - dk.4
+      - dk.5
+      - dk.6
+      - dk.7
+
+# The exam (ADR-0008, option C). Disabled for now and shown in the app as
+# "the exam arrives with the kata": the kata section cannot be drawn until the
+# owner supplies the kata (story 6.1), and graduation waits for it.
+#
+# The section shape below is the R1b target. Flipping `enabled` to true once
+# the kata module exists turns the exam on with no code change; the content
+# check then enforces the pool rules and the guess-pass bound.
+exam:
+  enabled: false
+  passPct: 80
+  retake:
+    requireMissedReview: true
+    cooldownHours: 0
+  sections:
+    - id: vocab
+      source: vocab
+      questions: 20
+      options: 4
+      minPct: 70
+      types:
+        kanji-to-meaning: 7
+        romaji-to-meaning: 7
+        meaning-to-romaji: 6
+
+    - id: dojo-kun
+      source: dojo-kun
+      questions: 8
+      options: 4
+      minPct: 75
+      types:
+        cloze: 7
+        ordering: 1
+
+    - id: kata
+      source: kata
+      questions: 10
+      options: 4
+      minPct: 70
+      minSteps: 5
+      types:
+        move-n: 6
+        ordering: 4

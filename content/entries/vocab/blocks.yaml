@@ -1,0 +1,73 @@
+# Blocks (uke) and the lower sweep (barai). Parts first, then the techniques.
+#
+# All entries unverified pending the owner's correction pass (FR-004).
+
+# --- the parts ------------------------------------------------------------
+
+- id: voc.uke
+  kanji: 受け
+  romaji: uke
+  en: block
+  fr: blocage
+  category: block
+  verification: unverified
+  notes:
+    en: "Literally to receive. The word that ends most block names."
+    fr: "Littéralement recevoir. Le mot qui termine la plupart des noms de blocage."
+
+- id: voc.barai
+  kanji: 払い
+  romaji: barai
+  en: sweep
+  fr: balayage
+  category: block
+  verification: unverified
+  notes:
+    en: "A sweeping deflection rather than a stop. Also written harai on its own."
+    fr: "Une déviation balayée plutôt qu'un arrêt. Aussi écrit harai seul."
+
+- id: voc.juji
+  kanji: 十字
+  romaji: juji
+  en: cross
+  fr: croix
+  category: block
+  verification: unverified
+  notes:
+    en: "Cross shape, from the kanji for ten, which looks like a cross."
+    fr: "En forme de croix, d'après le kanji de dix, qui ressemble à une croix."
+
+# --- the blocks -----------------------------------------------------------
+
+- id: voc.gedan-barai
+  kanji: 下段払い
+  romaji: gedan barai
+  en: lower sweep block
+  fr: balayage bas
+  category: block
+  verification: unverified
+  notes:
+    en: "Sweeps an attack below the belt away with the forearm."
+    fr: "Dévie une attaque sous la ceinture avec l'avant-bras."
+
+- id: voc.jodan-uke
+  kanji: 上段受け
+  romaji: jodan uke
+  en: upper block
+  fr: blocage haut
+  category: block
+  verification: unverified
+  notes:
+    en: "Rising forearm block protecting the head."
+    fr: "Blocage montant de l'avant-bras protégeant la tête."
+
+- id: voc.juji-uke
+  kanji: 十字受け
+  romaji: juji uke
+  en: cross block
+  fr: blocage en croix
+  category: block
+  verification: unverified
+  notes:
+    en: "Both forearms crossed, catching the attack at the wrists."
+    fr: "Les deux avant-bras croisés, interceptant l'attaque aux poignets."
