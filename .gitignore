@@ -15,6 +15,10 @@ web/public/keiko-content.json
 *.swp
 .DS_Store
 
-# Test and coverage output
-coverage/
+# Test coverage output. Anchored and per-workspace on purpose: a bare
+# `coverage/` also matches `tools/coverage/`, which is a source directory, and
+# silently excluded it from the repository until a fresh-clone build failed.
+/coverage/
+/web/coverage/
+/tools/content/coverage/
 *.log
