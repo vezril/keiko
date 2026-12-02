@@ -1,0 +1,24 @@
+{
+  "name": "keiko",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Keiko: a spaced-repetition learning app for the Centre Lamarre Kyokushin syllabus",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "tools/content",
+    "web"
+  ],
+  "scripts": {
+    "content": "npm run -w @keiko/content build:package",
+    "test": "npm run -w @keiko/content test && npm run -w @keiko/web test",
+    "web": "npm run -w @keiko/web dev",
+    "scan": "node tools/scan/scan.mjs"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true
+  }
+}

@@ -1,0 +1,20 @@
+# Generated content package and reports
+build/
+
+# Dependencies
+node_modules/
+
+# Web build output
+web/dist/
+web/dev-dist/
+web/public/keiko-content.json
+
+# Editors
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Test and coverage output
+coverage/
+*.log
