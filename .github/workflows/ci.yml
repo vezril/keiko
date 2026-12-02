@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # So CI can be re-run on demand. GitHub has been seen to not create a run
+  # for a push, and without this the only way to retry was an empty commit.
+  workflow_dispatch:
 
 # Separate jobs so a pull request shows which gate failed rather than one
 # opaque red tick (story 1.1 AC-3).
