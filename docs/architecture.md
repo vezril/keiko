@@ -477,7 +477,7 @@ Example (also a vector): the attempt misses the vocabulary question on `voc.hiji
 - An item leaves the list as soon as its first answer is saved. The pass is complete when every item has been answered once, that is, when the list is empty. It is persisted per answer, so a forced kill resumes with the remaining items. A final re-ask not reached does not block completion.
 - The retake unlocks when the list is empty. The new attempt increments `attempts` and uses the next `k` in the selection hash.
 
-The `exam-scoring` conformance vectors (story 7.1) include a `needsMissedReview` derivation case. Inputs are per-question results from a scored attempt and the output is the list. It covers a missed item-based question, a missed ordering question with overlap, a passed attempt, and `requireMissedReview: false`.
+The `exam-scoring` conformance vectors (story 7.2) include a `needsMissedReview` derivation case. Inputs are per-question results from a scored attempt and the output is the list. It covers a missed item-based question, a missed ordering question with overlap, a passed attempt, and `requireMissedReview: false`.
 
 ---
 
