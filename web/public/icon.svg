@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Keiko">
+  <rect width="512" height="512" rx="112" fill="#12100e"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#e8903a" stroke-width="18"/>
+  <path d="M256 150 L256 362" stroke="#f5f1ec" stroke-width="22" stroke-linecap="round"/>
+  <path d="M256 256 L340 172" stroke="#f5f1ec" stroke-width="22" stroke-linecap="round"/>
+  <path d="M256 256 L340 340" stroke="#f5f1ec" stroke-width="22" stroke-linecap="round"/>
+  <path d="M190 196 L190 316" stroke="#e8903a" stroke-width="18" stroke-linecap="round"/>
+</svg>
