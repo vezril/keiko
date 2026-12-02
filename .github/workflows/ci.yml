@@ -35,6 +35,11 @@ jobs:
         run: npm run -w @keiko/content test
       - name: Build the content package
         run: npm run -w @keiko/content build:package
+      # Compiling the fixture family is itself a check: each synthetic tree
+      # must satisfy every rule real content does, including the exam's
+      # guess-pass bound.
+      - name: Compile the fixture family
+        run: npm run -w @keiko/content fixtures
       # The release gate is expected to FAIL while the syllabus is still
       # unverified draft and the dojo-kun is placeholder filler. It is run
       # anyway, and reported, so the blockers stay visible on every run
@@ -54,10 +59,11 @@ jobs:
           cache: npm
       - run: npm ci
       # The web tests read the compiled package, so content comes first.
-      - name: Build the content package
+      - name: Build the content package and the test fixtures
         run: |
           npm run -w @keiko/content build:package
           cp build/keiko-content.json web/public/keiko-content.json
+          npm run -w @keiko/content fixtures
       - name: Typecheck
         run: npm run -w @keiko/web typecheck
       - name: Test

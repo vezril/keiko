@@ -5,6 +5,89 @@ what was verified rather than assumed. Newest first.
 
 ---
 
+## 2026-12-02: the exam built against fixtures, guess-pass gate verified
+
+Epic E7 (stories 7.1 to 7.3) is implemented and tested, except the part that
+needs the owner's kata.
+
+### The guess-pass check agrees with the architecture's independent figure
+
+Architecture section 8 states an exact joint guess-pass probability of about
+**4.5e-17** for the default white definition, computed by the readiness review
+and re-derived by hand, and tells implementers to treat the content check's
+dynamic-programming result as authoritative.
+
+The check now computes it, and agrees:
+
+| Figure | Architecture | Computed |
+|---|---|---|
+| Vocabulary section | 2.951e-5 | **2.951e-5** |
+| Dojo-kun section | ~1.3e-3 | **1.345e-3** |
+| Kata section | ~9.9e-6 | **9.924e-6** |
+| Product of sections | ~3.8e-13 | **3.939e-13** |
+| **Exact joint** | **~4.5e-17** | **4.538e-17** |
+
+Two independent derivations of a non-obvious number agreeing to three
+significant figures is real evidence the DP is right, rather than merely
+self-consistent. The architecture's loose hand bound of 4e-10 is about seven
+orders of magnitude too generous and is not used as a test expectation, as it
+warned.
+
+The gate fails a weak definition, not just reports it: a 4-question,
+2-option section with a 25% pass mark computes **93.75%** and fails the build.
+
+Ordering probability uses the **fewest steps in the section's eligible pool**
+rather than the nominal `minSteps`, so leaving 3-step and 4-step windows in the
+bank for lesson practice cannot weaken an exam. For the white defaults that
+gives 1/5040 for the seven dojo-kun lines and 1/120 for a five-step kata
+window, matching the architecture exactly.
+
+### The synthetic fixture family is now built, not just described
+
+`npm run -w @keiko/content fixtures` compiles the four trees epics.md
+specifies (`base`, `two-belt`, `kata`, `exam`) to `build/fixtures/*.json`.
+This is what lets the kata question types and the whole exam be built and
+tested **before** the owner supplies the real kata.
+
+- They go to `build/` only, never `web/public/`: test data must not ship in the
+  app, and the service worker would otherwise precache it.
+- Compiling them is itself a check. Each tree has to satisfy every rule real
+  content does, which already caught two fixture bugs: the vocabulary module
+  needed widening to 24 entries, because a 20-question section drawing at most
+  one question per item cannot be filled from 6; and the `exam` tree needed an
+  Orange belt, because without a next belt there is nothing for graduation to
+  promote to.
+- Definitions live in `tools/content/src/fixtures.ts`, shared by the CLI and
+  the tool's own tests, so the trees the web suite loads cannot drift from the
+  ones the tool tests.
+
+### Exam decisions not fixed by the specs
+
+1. **No feedback during an exam.** FR-014's immediate feedback is a lesson and
+   review rule. Showing the right answer mid-exam would both hand the student
+   the answer and leak the bank for a retake, and an exam is a measurement, not
+   practice. Everything is explained on the result screen, which names *why* it
+   failed (the overall mark, which sections, and what will be reviewed).
+2. **An abandoned exam is not recorded.** Leaving part way scores nothing and
+   does not count as an attempt, so a mistap cannot cost a student a retake.
+   An unanswered question in a submitted attempt counts as wrong, so an exam
+   cannot be passed by skipping.
+3. **FNV-1a is duplicated** in `web/src/core/hash.ts` and
+   `tools/content/src/hash.ts`. The browser bundle should not reach into the
+   build toolchain, and the app needs two of the seven functions. Both suites
+   assert the algorithm's published test vectors, which is the same mechanism
+   ADR-0007 uses to hold two language implementations together.
+
+### Still blocked
+
+The exam cannot be enabled for the white belt until the kata arrive: the kata
+section has no pool without them, and the check fails an enabled exam whose
+pool is smaller than its question count. White's exam is authored with its R1b
+section shape and `enabled: false`, so the owner's kata plus flipping one flag
+turns it on with no code change.
+
+---
+
 ## 2026-12-02: owner unblocks content, iOS deferred
 
 The owner answered the four blocked items from the release-1 plan.

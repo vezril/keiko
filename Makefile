@@ -7,11 +7,12 @@
 NODE24 := /opt/homebrew/opt/node@24/bin
 export PATH := $(NODE24):$(PATH)
 
-.PHONY: help install content check release test web build scan ci clean
+.PHONY: help install content fixtures check release test web build scan ci clean
 
 help:
 	@echo "make install   install workspace dependencies"
-	@echo "make content   check and compile content to build/keiko-content.json"
+	@echo "make content   check and compile content, and the test fixtures"
+	@echo "make fixtures  compile the synthetic fixture packages only"
 	@echo "make check     run the content check only (authoring gate)"
 	@echo "make release   run the content check in release mode (blocks unverified)"
 	@echo "make test      run the content tool suite and the web unit suite"
@@ -25,9 +26,16 @@ install:
 
 # The compiled package is copied into web/public so Vite serves and precaches
 # it like any other asset. It is generated, so it is git-ignored in both places.
+#
+# The synthetic fixture packages go to build/ only, never web/public: they are
+# test data and must not ship in the app. The web suite reads them from there.
 content:
 	npm run -w @keiko/content build:package
 	cp build/keiko-content.json web/public/keiko-content.json
+	npm run -w @keiko/content fixtures
+
+fixtures:
+	npm run -w @keiko/content fixtures
 
 check:
 	npm run -w @keiko/content check

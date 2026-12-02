@@ -12,7 +12,7 @@ Rules:
 - [x] 1.1 Story 1.1: Repo scaffold, CI and repository hygiene (docs/stories/1-1-repo-scaffold-and-ci.md)
       Done except the iOS half: no Xcode project, no `KeikoCore`, no `make ios-test` (deferred with E3). `make test` covers the content tool and the web suite. The dependency allow-list check covers web only.
 - [x] 1.2 Story 1.2: Content schema, structural check, seeded-error corpus and the fixture family (docs/stories/1-2-content-schema-and-structural-check.md)
-      Seeded-error corpus is `tools/content/test/check.test.ts` (42 cases). Fixtures are built in-process by `test/fixtures.ts` rather than committed under `spec/fixtures/`, since nothing cross-platform needs to read them yet.
+      Seeded-error corpus is `tools/content/test/check.test.ts` (42 cases). The fixture family (`base`, `two-belt`, `kata`, `exam`) is defined in `tools/content/src/fixtures.ts` and compiled to `build/fixtures/*.json` by `make fixtures`, shared by the tool's tests and the web suite. Generated rather than committed, so a fixture cannot go stale, and kept out of `web/public/` so test data never ships.
 - [x] 1.3 Story 1.3: Release checks, ID ledger and provenance gate (docs/stories/1-3-release-checks-and-id-ledger.md)
       `--release` blocks unverified entries without a waiver; the ledger gate catches an unrecorded, reused, retired or silently dropped ID. `ledger --write` maintains it.
 - [x] 1.4 Story 1.4: Content build: package, version hash, lessons, SRS settings and fixture packages (docs/stories/1-4-content-build-package-version-and-lessons.md)
@@ -64,20 +64,28 @@ Rules:
 - [ ] 7.1 Story 6.1: Kata content for Taikyoku Sono Ichi and Ni, BLOCKED on the owner (docs/stories/6-1-kata-content.md)
       The owner named both kata but will supply the step sequences later.
 - [x] 7.2 Story 6.2: Kata exercises, build and web (docs/stories/6-2-kata-exercises-build-and-web.md)
-      Build side complete: the kata schema and its check rules, `move-n` variants, whole-kata and 3-to-8-step window orderings with non-identity shuffles, and the `minSteps` exam-pool exclusion. Web side renders kata steps and ordering questions. Exercised only against a synthetic kata fixture until story 6.1 lands.
+      Build side complete: the kata schema and its check rules, `move-n` variants, whole-kata and 3-to-8-step window orderings with non-identity shuffles, and the `minSteps` exam-pool exclusion. Web side renders kata steps and ordering questions, exercised through the exam UI tests. Against the `kata` and `exam` fixtures until story 6.1 lands.
 - [-] 7.3 Story 6.3: Kata exercises on iOS — DEFERRED with iOS.
 
 ## 8. R1b Exam, graduation and release (epics E7 and E8)
 
-- [ ] 8.1 Story 7.1: Exam definition, per-type pools and guess-pass check (docs/stories/7-1-exam-definition-pools-and-guess-pass-check.md)
-      Partly done: section schema, per-type counts, pool precomputation, the `minSteps` exclusion and the pool and distinct-item rules are implemented and tested. The guess-pass probability check is not written, and cannot be verified against a real pool until the kata arrive.
-- [ ] 8.2 Story 7.2: Exam selection, scoring, graduation decision and vectors, including `needsMissedReview` (docs/stories/7-2-exam-selection-scoring-and-vectors.md)
-      Not done. `graduate()` and `examEligible()` exist in `web/src/core/store.ts`; per-attempt selection, scoring and the missed-item review pass are not.
-- [ ] 8.3 Story 7.3: Web exam, missed-item review pass, graduation and the orange "content coming" state (docs/stories/7-3-web-exam-graduation-and-orange-state.md)
-      Not done. The home screen shows the "exam arrives with the kata" state; orange exists as the graduation target with no modules.
+- [x] 8.1 Story 7.1: Exam definition, per-type pools and guess-pass check (docs/stories/7-1-exam-definition-pools-and-guess-pass-check.md)
+      Section schema, per-type counts, pool precomputation, the `minSteps` exclusion, the pool and distinct-item rules, and the guess-pass gate. The check's exact DP agrees with the architecture's independently-derived 4.5e-17 (computed 4.538e-17, every section figure matching) and fails a weak definition at 93.75%. Verified against the `exam` fixture; re-verify against the real pool when the kata land.
+- [x] 8.2 Story 7.2: Exam selection, scoring, graduation decision and `needsMissedReview` (docs/stories/7-2-exam-selection-scoring-and-vectors.md)
+      `web/src/core/exam.ts`: per-attempt hash selection with the one-question-per-item-per-section and distinct-window-start rules, section and overall scoring, the `needsMissedReview` derivation, retake gating and graduation. 39 tests against the `exam` fixture. The language-neutral vector files are deferred with iOS.
+- [x] 8.3 Story 7.3: Web exam, missed-item review pass, graduation and the orange "content coming" state (docs/stories/7-3-web-exam-graduation-and-orange-state.md)
+      Exam intro, the attempt itself (no per-question feedback), a result screen that says why it failed, the missed-item review pass gating the retake, the graduation screen and the orange "no content yet" state. 9 UI tests drive it end to end: fail, review the missed items, retake, pass, graduate.
 - [-] 8.4 Story 7.4: iOS exam, missed-item review pass, graduation and the orange state — DEFERRED with iOS.
 - [ ] 8.5 Story 8.1: R1b acceptance and release readiness, needs the content from Stories 5.1, 5.2 and 6.1 (docs/stories/8-1-r1b-acceptance-and-release-readiness.md)
 - [-] 8.6 Story 8.2: App Store submission — DEFERRED with iOS.
+
+## Where the milestone stands
+
+R1a (the study loop on the web) is complete. R1b is complete in code: kata
+exercises, the exam, the missed-item review pass and graduation are built and
+tested against the synthetic `kata` and `exam` fixtures. What remains is not
+code: the owner's vocabulary correction pass, the dojo-kun text and the kata
+steps, after which white's `exam.enabled` flips to true with no code change.
 
 ## What the owner needs to do next
 

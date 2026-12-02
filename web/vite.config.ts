@@ -56,6 +56,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // Each App mount builds the real FSRS scheduler, which lazily imports its
+    // model chunks and costs over a second; an exam test then drives 38
+    // questions through userEvent. The default 5s is not enough for that.
+    testTimeout: 30_000,
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },

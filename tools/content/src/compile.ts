@@ -10,6 +10,7 @@
 import { buildBank, type BankResult } from './bank.ts'
 import { buildLessons } from './lessons.ts'
 import { canonicalJson, contentVersionOf } from './hash.ts'
+import { formatGuessResult, guessPassProbability, GUESS_PASS_LIMIT } from './guess.ts'
 import type { Diagnostics } from './diagnostics.ts'
 import type { RawContent } from './load.ts'
 import type {
@@ -267,7 +268,32 @@ function buildExamPools(
     })
   }
 
-  return { belt: belt.id, sections }
+  const pools: ExamPools = { belt: belt.id, sections }
+
+  // The guess-pass gate (FR-045). Only for an enabled exam: a disabled one
+  // has empty pools, which would compute a meaningless probability.
+  if (belt.exam?.enabled === true && sections.length > 0) {
+    const stepCountOf = (questionId: string): number => {
+      const question = bank.bank[questionId]
+      return question !== undefined && question.type === 'ordering' ? question.answer.length : 0
+    }
+    const result = guessPassProbability(pools, belt.exam.passPct, stepCountOf)
+    if (result.probability > GUESS_PASS_LIMIT) {
+      diags.error(
+        'guess-pass',
+        `a student could pass this exam by random guessing with probability ` +
+          `${(result.probability * 100).toFixed(3)}%, above the 1% limit (FR-045).\n` +
+          formatGuessResult(result),
+        { id: belt.id, field: 'exam' },
+      )
+    } else {
+      diags.info('guess-pass', `guess-pass probability ${result.probability.toExponential(3)} (limit 1%)`, {
+        id: belt.id,
+      })
+    }
+  }
+
+  return pools
 }
 
 function matchesSource(moduleType: PackageModule['type'], source: ExamSection['source']): boolean {

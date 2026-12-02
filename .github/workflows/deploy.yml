@@ -32,10 +32,11 @@ jobs:
       - name: Repository scan
         run: node tools/scan/scan.mjs
 
-      - name: Build the content package
+      - name: Build the content package and the test fixtures
         run: |
           npm run -w @keiko/content build:package
           cp build/keiko-content.json web/public/keiko-content.json
+          npm run -w @keiko/content fixtures
 
       - name: Test
         run: |

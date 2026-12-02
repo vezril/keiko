@@ -15,7 +15,7 @@ import {
 } from '../core/progress.ts'
 import { dueCount, learnedCount, nextDueDate } from '../core/review.ts'
 import { daysBetween, type DateOnly } from '../core/dates.ts'
-import { examEligible } from '../core/store.ts'
+import { examAvailability } from '../core/exam.ts'
 
 interface Props {
   pkg: ContentPackage
@@ -23,10 +23,21 @@ interface Props {
   today: DateOnly
   onStartLesson(lessonId: string): void
   onStartReview(options: { belt?: string; includeNotDue?: boolean }): void
+  onStartExam(attempt: number): void
+  onStartMissedReview(): void
   onOpenSettings(): void
 }
 
-export function Home({ pkg, progress, today, onStartLesson, onStartReview, onOpenSettings }: Props) {
+export function Home({
+  pkg,
+  progress,
+  today,
+  onStartLesson,
+  onStartReview,
+  onStartExam,
+  onStartMissedReview,
+  onOpenSettings,
+}: Props) {
   const beltId = progress.currentBelt
   const belt = pkg.belts[beltId]
   const summary = beltSummary(progress, pkg, beltId)
@@ -111,6 +122,19 @@ export function Home({ pkg, progress, today, onStartLesson, onStartReview, onOpe
         )}
       </section>
 
+      {modules.length === 0 && (
+        <section className="card" aria-labelledby="no-content-heading" data-testid="belt-no-content">
+          <h2 id="no-content-heading" className="card-label">
+            No content yet
+          </h2>
+          <p className="muted">
+            The {belt?.name.en.toLowerCase() ?? 'this belt'} syllabus is not in Keiko yet. Your earlier belts stay in
+            review, so what you have learned does not fade while you wait.
+          </p>
+        </section>
+      )}
+
+      {modules.length > 0 && (
       <section aria-labelledby="modules-heading">
         <h2 id="modules-heading" className="section-heading">
           Modules
@@ -162,8 +186,15 @@ export function Home({ pkg, progress, today, onStartLesson, onStartReview, onOpe
           })}
         </ol>
       </section>
+      )}
 
-      <ExamCard pkg={pkg} progress={progress} beltId={beltId} />
+      <ExamCard
+        pkg={pkg}
+        progress={progress}
+        beltId={beltId}
+        onStartExam={onStartExam}
+        onStartMissedReview={onStartMissedReview}
+      />
     </main>
   )
 }
@@ -177,28 +208,86 @@ function ExamCard({
   pkg,
   progress,
   beltId,
+  onStartExam,
+  onStartMissedReview,
 }: {
   pkg: ContentPackage
   progress: Progress
   beltId: string
+  onStartExam(attempt: number): void
+  onStartMissedReview(): void
 }) {
   const belt = pkg.belts[beltId]
   if (belt === undefined) return null
-  const eligible = examEligible(progress, pkg, beltId)
+  const availability = examAvailability(progress, pkg, beltId)
+  const record = progress.exam[beltId]
 
   return (
     <section className="card exam-card" aria-labelledby="exam-heading">
       <h2 id="exam-heading" className="card-label">
         Belt exam
       </h2>
-      {belt.exam?.enabled !== true ? (
+
+      {availability.state === 'not-enabled' && (
         <p className="muted" data-testid="exam-pending">
-          The exam arrives with the kata. Keep learning the vocabulary and the dojo-kun in the meantime.
+          {belt.modules.length === 0
+            ? 'There is no exam for this belt yet.'
+            : 'The exam arrives with the kata. Keep learning the vocabulary and the dojo-kun in the meantime.'}
         </p>
-      ) : eligible ? (
-        <p className="muted">Every module is complete. You are ready to sit the exam.</p>
-      ) : (
-        <p className="muted">Finish every module of this belt to unlock the exam.</p>
+      )}
+
+      {availability.state === 'incomplete' && (
+        <>
+          <p className="muted">Finish every module of this belt to unlock the exam.</p>
+          <ul className="muted small-text" data-testid="exam-incomplete">
+            {availability.incompleteModules.map((moduleId) => (
+              <li key={moduleId}>{pkg.modules[moduleId]?.title.en ?? moduleId}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {availability.state === 'ready' && (
+        <>
+          <p className="muted">
+            {availability.attempt === 1
+              ? 'Every module is complete. You are ready to sit the exam.'
+              : `Ready for attempt ${availability.attempt}.`}
+            {record?.best != null && ` Best so far ${record.best}%.`}
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => onStartExam(availability.attempt)}
+            data-testid="start-exam"
+          >
+            {availability.attempt === 1 ? 'Sit the exam' : 'Try again'}
+          </button>
+        </>
+      )}
+
+      {availability.state === 'needs-review' && (
+        <>
+          <p className="muted" data-testid="exam-needs-review">
+            Before another attempt, work through the {availability.items.length} item
+            {availability.items.length === 1 ? '' : 's'} you missed.
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={onStartMissedReview}
+            data-testid="start-missed-review"
+          >
+            Review {availability.items.length} missed item{availability.items.length === 1 ? '' : 's'}
+          </button>
+        </>
+      )}
+
+      {availability.state === 'passed' && (
+        <p className="muted" data-testid="exam-passed">
+          Passed{availability.on !== null && ` on ${availability.on}`}
+          {record?.best != null && `, with ${record.best}%`}.
+        </p>
       )}
     </section>
   )

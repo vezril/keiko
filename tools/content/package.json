@@ -13,7 +13,8 @@
     "build:package": "node src/cli.ts build ../../content --out ../../build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "ledger": "node src/cli.ts ledger ../../content"
+    "ledger": "node src/cli.ts ledger ../../content",
+    "fixtures": "node src/cli.ts fixtures --out ../../build/fixtures"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

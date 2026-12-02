@@ -5,8 +5,6 @@
  * wired up wrongly, which unit tests of each piece would not.
  */
 
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { modulesInOrder, parsePackage, type ContentPackage } from './content.ts'
 import {
@@ -35,14 +33,14 @@ import {
 } from './session.ts'
 import { applyReview, finishLesson, resetProgress } from './store.ts'
 import { addDays } from './dates.ts'
+import { loadRealPackage } from './test-support.ts'
 
 let pkg: ContentPackage
 let scheduler: Scheduler
 
 beforeAll(async () => {
   // The real package, so a content change that breaks the app fails here.
-  // Vitest runs with the web workspace as its root. Run `make content` first.
-  pkg = parsePackage(JSON.parse(readFileSync(resolve('public/keiko-content.json'), 'utf8')))
+  pkg = parsePackage(loadRealPackage())
   scheduler = await createScheduler(pkg.srs)
 })
 

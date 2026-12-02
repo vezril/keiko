@@ -41,7 +41,7 @@ afterEach(() => {
 })
 
 async function openApp() {
-  const user = userEvent.setup()
+  const user = userEvent.setup({ delay: null })
   render(<App />)
   // The scheduler is built asynchronously at startup.
   await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument(), { timeout: 5000 })

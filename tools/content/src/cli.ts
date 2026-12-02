@@ -15,6 +15,7 @@ import { loadContent } from './load.ts'
 import { checkContent } from './check.ts'
 import { compile, serialise } from './compile.ts'
 import { readLedgerFile, serialiseLedger, updateLedger, writeLedger } from './ledger.ts'
+import { FIXTURES, writeFixture } from './fixtures.ts'
 
 interface Args {
   command: string
@@ -50,10 +51,14 @@ function run(argv: string[]): number {
     return 1
   }
 
-  if (!['check', 'build', 'ledger'].includes(args.command)) {
-    console.error('usage: keiko-content <check|build|ledger> <contentDir> [--out <dir>] [--release] [--write]')
+  if (!['check', 'build', 'ledger', 'fixtures'].includes(args.command)) {
+    console.error(
+      'usage: keiko-content <check|build|ledger|fixtures> <contentDir> [--out <dir>] [--release] [--write]',
+    )
     return 1
   }
+
+  if (args.command === 'fixtures') return runFixtures(resolve(args.out ?? 'build/fixtures'))
 
   const contentDir = resolve(args.contentDir)
 
@@ -139,6 +144,50 @@ function runLedger(contentDir: string, write: boolean): number {
     console.log(`  retired: ${update.retired.join(', ')}`)
     console.log('  Set replacedBy on a retired id if the item was renamed rather than removed.')
   }
+  return 0
+}
+
+/**
+ * Compile the synthetic fixture family to JSON packages.
+ *
+ * These let the kata and the exam be built and tested before the owner
+ * supplies the real kata, and they keep the real syllabus out of tests, where
+ * unverified draft data must never become an expected value (ADR-0007).
+ */
+function runFixtures(outDir: string): number {
+  mkdirSync(outDir, { recursive: true })
+  let failed = 0
+
+  for (const [name, build] of Object.entries(FIXTURES)) {
+    const diags = new Diagnostics()
+    const contentDir = writeFixture(build())
+    const raw = loadContent(contentDir, diags)
+    checkContent(raw, diags, { release: false })
+    const pkg = diags.ok ? compile(raw, diags) : null
+
+    if (pkg === null || !diags.ok) {
+      // A broken fixture is a real failure: it means the family no longer
+      // satisfies the rules real content has to satisfy.
+      console.error(`fixture "${name}" does not pass the content check:`)
+      console.error(diags.format())
+      failed++
+      continue
+    }
+
+    writeFileSync(join(outDir, `${name}.json`), serialise(pkg), 'utf8')
+    const examEnabled = Object.values(pkg.belts).some((belt) => belt.exam?.enabled === true)
+    console.log(
+      `  ${name.padEnd(9)} ${pkg.contentVersion}  ` +
+        `${Object.keys(pkg.items).length} items, ${Object.keys(pkg.lessons).length} lessons, ` +
+        `${Object.keys(pkg.bank).length} questions${examEnabled ? ', exam enabled' : ''}`,
+    )
+  }
+
+  if (failed > 0) {
+    console.error(`\nFAILED: ${failed} fixture(s) did not compile.`)
+    return 1
+  }
+  console.log(`\nWrote ${Object.keys(FIXTURES).length} fixture package(s) to ${outDir}`)
   return 0
 }
 
