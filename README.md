@@ -123,6 +123,11 @@ Marking an entry verified is how it becomes shippable:
   verification: verified    # was: unverified
 ```
 
+## Contributing
+
+`main` takes changes through a pull request with passing checks. Run `make ci`
+before opening one; it runs the same gates. See `CONTRIBUTING.md`.
+
 ## Documentation
 
 - `docs/prd.md` — requirements (FR and NFR IDs referenced throughout the code)
