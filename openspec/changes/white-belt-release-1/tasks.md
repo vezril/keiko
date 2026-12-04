@@ -27,6 +27,7 @@ Rules:
 - [x] 2.4 Story 2.4: Web review screens, filter, session size and weak items (docs/stories/2-4-web-review-screens.md)
       Session size and the weakest-first ordering are implemented; a per-belt filter is in `buildQueue` but has no UI control yet, because release 1 has one belt with content so it would filter nothing.
 - [x] 2.5 Story 2.5: Web progress safety, migration, export, import, reset (docs/stories/2-5-web-progress-safety-migration-export-import-reset.md)
+      Also closes FR-015 (an interrupted lesson resumes) and fixes a real defect found with it: review answers were applied only on session completion, so a forced kill discarded them all, against NFR-050. Scheduling is now per answer. See `docs/decisions.md`.
 - [x] 2.6 Story 2.6: Web offline operation and privacy fitness checks (docs/stories/2-6-web-offline-operation.md)
       Service worker precaches the app and the syllabus; the deploy workflow fails if the syllabus is missing from the bundle. The privacy check is the dependency allow-list plus the absence of any cross-origin request.
 

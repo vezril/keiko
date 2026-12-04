@@ -17,6 +17,7 @@
  */
 
 import { isOrdering, type ContentPackage, type Question } from './content.ts'
+import type { SessionSnapshot } from './progress.ts'
 
 export type SessionKind = 'lesson' | 'review'
 
@@ -216,4 +217,86 @@ export function schedulableAnswers(session: Session): Array<{ itemId: string; co
 export function sessionProgress(session: Session): { done: number; total: number } {
   const total = session.seen.length + session.queue.length
   return { done: session.seen.length, total: Math.max(total, 1) }
+}
+
+// ---------------------------------------------------------------------------
+// Saving and restoring a session (FR-015, NFR-050)
+// ---------------------------------------------------------------------------
+
+/**
+ * Capture a session so it can be resumed after the app closes.
+ *
+ * Returns null when there is nothing worth saving: a finished session, or one
+ * with feedback still on screen. The feedback case matters. A snapshot taken
+ * mid-feedback would describe an answer that had been counted but not yet
+ * acted on, and restoring it would either lose the answer or ask the question
+ * twice. Callers therefore save *between* questions, which is always a
+ * consistent point.
+ */
+export function toSnapshot(session: Session, purpose: SessionSnapshot['kind']): SessionSnapshot | null {
+  if (session.done || session.feedback !== null) return null
+  return {
+    kind: purpose,
+    lessonId: session.lessonId,
+    contentVersion: session.contentVersion,
+    presented: session.presented,
+    queue: [...session.queue],
+    seen: [...session.seen],
+    requeued: [...session.requeued],
+    answers: session.answers.map((record) => ({
+      questionId: record.questionId,
+      gradedItem: record.gradedItem,
+      correct: record.correct,
+      first: record.first,
+    })),
+  }
+}
+
+/**
+ * Rebuild a session from a snapshot, or null if it cannot be trusted.
+ *
+ * Refused when the snapshot came from a different content package, or when any
+ * question or lesson it names has since gone. Question IDs are meaningful only
+ * within one compiled package, so a mismatch is not something to repair
+ * (architecture 6.4). Refusing costs the student their position in the session
+ * and nothing else, because the answers were saved as they were given.
+ */
+export function restoreSession(snapshot: SessionSnapshot, pkg: ContentPackage): Session | null {
+  if (snapshot.contentVersion !== pkg.contentVersion) return null
+  if (snapshot.queue.length === 0) return null
+  if (snapshot.queue.some((questionId) => pkg.bank[questionId] === undefined)) return null
+
+  let presenting: string[] = []
+  if (snapshot.kind === 'lesson') {
+    const lesson = snapshot.lessonId === null ? undefined : pkg.lessons[snapshot.lessonId]
+    if (lesson === undefined) return null
+    presenting = [...lesson.items]
+  }
+
+  return {
+    kind: snapshot.kind === 'lesson' ? 'lesson' : 'review',
+    lessonId: snapshot.lessonId,
+    contentVersion: snapshot.contentVersion,
+    presenting,
+    // Clamped, so a snapshot written before a lesson's item list changed
+    // cannot skip past the end of the presentation.
+    presented: Math.min(snapshot.presented, presenting.length),
+    queue: [...snapshot.queue],
+    feedback: null,
+    answers: snapshot.answers.map((record) => ({
+      questionId: record.questionId,
+      gradedItem: record.gradedItem,
+      correct: record.correct,
+      first: record.first,
+    })),
+    seen: [...snapshot.seen],
+    requeued: [...snapshot.requeued],
+    done: false,
+  }
+}
+
+/** How much of a saved session is left, for the resume prompt. */
+export function snapshotRemaining(snapshot: SessionSnapshot): { done: number; total: number } {
+  const done = snapshot.seen.length
+  return { done, total: done + snapshot.queue.length }
 }

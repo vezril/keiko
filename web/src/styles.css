@@ -676,3 +676,7 @@ button:focus-visible {
   font-size: 2.4rem;
   color: var(--accent);
 }
+
+.resume-card {
+  border-left: 4px solid var(--accent);
+}

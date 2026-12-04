@@ -5,6 +5,60 @@ what was verified rather than assumed. Newest first.
 
 ---
 
+## 2026-12-04: interrupted sessions resume, and a killed review keeps its answers
+
+Closes FR-015, the only coverage exemption that was a gap in the product
+rather than a limit of the test environment.
+
+### A killed review was losing every answer
+
+Found while implementing FR-015, and the more serious of the two problems.
+Review answers were applied to progress only when the whole session
+*completed*, so closing the app mid-session discarded every answer given. That
+contradicts NFR-050 ("progress to the last completed answer is kept") and
+architecture 8.1, which says of the missed-item pass that "it is persisted per
+answer, so a forced kill resumes with the remaining items". A comment in
+`App.tsx` asserted exactly that behaviour while the code did the opposite: the
+comment was aspirational, not descriptive.
+
+Scheduling now happens per answer, through `applyAnswer`. A lesson is
+deliberately different: its items are not learned until the lesson finishes
+(architecture 6.4), so a lesson answer schedules nothing, and that asymmetry
+is asserted rather than assumed.
+
+### `inProgress` was dead schema
+
+The progress document has carried `inProgress.lesson` and `inProgress.review`
+since the first commit, and nothing ever wrote them. They now hold a
+`SessionSnapshot` complete enough to rebuild a session exactly: the
+presentation position, the remaining queue, which questions have been seen,
+which have been requeued, and the answers so far. Without the last three, a
+resumed session would report the wrong recap score or allow a second requeue
+of a question already requeued once; both are asserted.
+
+Two decisions worth stating:
+
+1. **A snapshot is only taken between questions**, never while feedback is on
+   screen. A mid-feedback snapshot would describe an answer counted but not
+   yet acted on, so restoring it would either lose the answer or ask the
+   question twice. `toSnapshot` returns null in that state rather than
+   trusting callers to know.
+2. **A snapshot that cannot be trusted is refused, not repaired.** A different
+   `contentVersion`, a missing question or a missing lesson all discard it
+   (architecture 6.4). The cost is only the position in the session, because
+   answers were saved as they were given. A presentation position that outran
+   a shortened lesson is clamped rather than refused, since that one is
+   harmless.
+
+### A claim in the UI that had become false
+
+The quit dialog told the student that leaving a lesson meant starting "again
+from the top". True when written, wrong once the place is saved. It now says
+the place is kept *and* that nothing enters review until the lesson finishes,
+which are both true and are the two facts that matter.
+
+---
+
 ## 2026-12-02: the exam built against fixtures, guess-pass gate verified
 
 Epic E7 (stories 7.1 to 7.3) is implemented and tested, except the part that

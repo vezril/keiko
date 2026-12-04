@@ -223,12 +223,20 @@ describe('cloze rules (architecture 5.6)', () => {
     const raw = loadContent(writeFixture(baseFixture()), diags)
     checkContent(raw, diags, { release: false })
     const pkg = compile(raw, diags)!
-    const cloze = Object.values(pkg.bank).find((question) => question.type === 'cloze')!
+    const cloze = Object.values(pkg.bank).find((question) => question.type === 'cloze')
+    // Narrowed properly rather than cast: a cloze is an item question, and
+    // asserting that is part of what this test is for.
+    expect(cloze).toBeDefined()
+    if (cloze === undefined || cloze.type === 'ordering') throw new Error('expected a cloze question')
+
     expect(cloze.optionKind).toBe('text')
     for (const option of cloze.options) expect(pkg.items[option]).toBeUndefined()
+
     // The blanked token is the answer.
-    const line = pkg.items[(cloze as { item: string }).item] as { romaji: string }
-    const blanked = normaliseToken(line.romaji.split(' ')[(cloze as { blank: number }).blank]!)
+    const line = pkg.items[cloze.item]
+    expect(line?.kind).toBe('dojo-kun')
+    if (line === undefined || line.kind !== 'dojo-kun') throw new Error('expected a dojo-kun line')
+    const blanked = normaliseToken(line.romaji.split(' ')[cloze.blank ?? 0]!)
     expect(cloze.options[cloze.answer]).toBe(blanked)
   })
 })

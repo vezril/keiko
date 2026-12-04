@@ -164,8 +164,8 @@ function QuitPrompt({
       <h2>Leave this {kind}?</h2>
       <p>
         {kind === 'lesson'
-          ? 'Nothing in this lesson is learned until you finish it, so you would start it again from the top.'
-          : 'The answers you have already given are saved. The rest of the queue will wait for you.'}
+          ? 'Your place is saved, so you can carry on from here. Nothing in the lesson is added to your reviews until you finish it.'
+          : 'The answers you have already given are saved, and your place is kept so you can carry on from here.'}
       </p>
       <div className="row">
         <button type="button" className="primary" onClick={onStay}>

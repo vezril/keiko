@@ -52,12 +52,51 @@ export function finishLesson(
 }
 
 /**
+ * Apply ONE review answer, as it is given (FR-031, NFR-050).
+ *
+ * Scheduling per answer rather than per session is what makes a forced kill
+ * safe: everything answered is already saved. The alternative, applying the
+ * whole session at the end, loses the lot if the app goes away mid-session,
+ * which is exactly the failure NFR-050 names.
+ *
+ * Only a first answer schedules. A requeued retry is ignored, so answering
+ * right on the second attempt cannot undo the lapse (ADR-0005). A wrong
+ * answer grades Again and a right one Good: there is no Hard or Easy because
+ * a multiple-choice answer carries no confidence signal, and grading on
+ * response time would penalise slower or assistive-technology users.
+ */
+export function applyAnswer(
+  progress: Progress,
+  scheduler: Scheduler,
+  answer: { gradedItem: string | null; correct: boolean; first: boolean },
+  on: DateOnly,
+): Progress {
+  if (!answer.first || answer.gradedItem === null) return progress
+  const existing = progress.items[answer.gradedItem]
+  if (existing === undefined) return progress
+
+  const grade: Grade = answer.correct ? 'good' : 'again'
+  return {
+    ...progress,
+    items: {
+      ...progress.items,
+      [answer.gradedItem]: {
+        ...existing,
+        fsrs: scheduler.schedule(existing.fsrs, grade, on),
+        right: existing.right + (answer.correct ? 1 : 0),
+        wrong: existing.wrong + (answer.correct ? 0 : 1),
+      },
+    },
+  }
+}
+
+/**
  * Apply a finished review session (FR-031).
  *
- * Only the first answer per item schedules. A wrong answer is graded Again, a
- * right one Good: Keiko has no Hard or Easy because a multiple-choice answer
- * carries no confidence signal, and response time would penalise slower or
- * assistive-technology users (ADR-0005).
+ * Kept for the case where a whole session is applied at once. The app now
+ * schedules per answer through `applyAnswer`, so this is idempotent only in
+ * the sense that it would double-count: callers use one approach or the other,
+ * never both.
  */
 export function applyReview(
   progress: Progress,

@@ -22,7 +22,7 @@ green pull request:
 |---|---|
 | `make scan` | a secret-shaped string, an absolute path under a home directory, a runtime dependency off the allow-list |
 | `make content` | content that breaks the schema, a broken reference, a duplicate or unrecorded ID, an exam whose sections do not add up, an SRS setting that would break whole-day scheduling |
-| `make test` | a failing test in the content toolchain or the web app |
+| `make test` | a type error or a failing test, in the content toolchain or the web app |
 | `make coverage` | a requirement with no test citation and no stated reason, or an exemption that has gone stale |
 
 CI also runs the release gate (`make release`) and reports it without failing

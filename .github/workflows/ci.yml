@@ -32,6 +32,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Typecheck
+        run: npm run -w @keiko/content typecheck
       - name: Check content
         run: npm run -w @keiko/content check
       - name: Content tool tests
