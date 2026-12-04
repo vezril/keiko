@@ -9,7 +9,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest'
-import { modulesInOrder, parsePackage, type ContentPackage } from './content.ts'
+import { isOrdering, modulesInOrder, parsePackage, type ContentPackage, type Question } from './content.ts'
 import { loadRealPackage } from './test-support.ts'
 import { emptyProgress, nextLessonOf, parseProgress, type Progress } from './progress.ts'
 import { createScheduler, type Scheduler } from './scheduler.ts'
@@ -38,6 +38,16 @@ beforeAll(async () => {
   scheduler = await createScheduler(pkg.srs)
 })
 
+/**
+ * Narrow a question to the multiple-choice form. Throws rather than silently
+ * doing something else, because a test that quietly skipped the case it meant
+ * to cover would be worse than one that fails.
+ */
+function choice(question: Question): { answer: number; optionCount: number } {
+  if (isOrdering(question)) throw new Error(`expected a choice question, got ordering: ${question.id}`)
+  return { answer: question.answer, optionCount: question.options.length }
+}
+
 const firstLesson = () => nextLessonOf(emptyProgress(pkg), pkg, modulesInOrder(pkg, 'belt.white')[0]!.id)!
 
 /** Advance past the presentation phase. */
@@ -54,10 +64,9 @@ function answerSome(session: Session, count: number): Session {
     const questionId = currentQuestion(current)
     if (questionId === null) break
     const question = pkg.bank[questionId]!
-    const response =
-      question.type === 'ordering'
-        ? ({ kind: 'order', steps: question.answer } as const)
-        : ({ kind: 'option', index: question.answer } as const)
+    const response = isOrdering(question)
+      ? ({ kind: 'order', steps: question.answer } as const)
+      : ({ kind: 'option', index: question.answer } as const)
     current = answer(current, pkg, response)
     current = continueAfterFeedback(current)
   }
@@ -78,7 +87,7 @@ describe('FR-015: a snapshot is only taken at a point worth restoring', () => {
     // so restoring it would either lose the answer or ask it twice.
     let session = pastPresentation(startLesson(pkg, firstLesson()))
     const question = pkg.bank[currentQuestion(session)!]!
-    session = answer(session, pkg, { kind: 'option', index: question.answer })
+    session = answer(session, pkg, { kind: 'option', index: choice(question).answer })
     expect(session.feedback).not.toBeNull()
     expect(toSnapshot(session, 'lesson')).toBeNull()
   })
@@ -144,8 +153,8 @@ describe('FR-015: restoring puts the student back where they were', () => {
     // second requeue after it.
     let session = pastPresentation(startLesson(pkg, firstLesson()))
     const questionId = currentQuestion(session)!
-    const question = pkg.bank[questionId]!
-    session = answer(session, pkg, { kind: 'option', index: (question.answer + 1) % question.options.length })
+    const { answer: right, optionCount } = choice(pkg.bank[questionId]!)
+    session = answer(session, pkg, { kind: 'option', index: (right + 1) % optionCount })
     session = continueAfterFeedback(session)
     expect(session.requeued).toContain(questionId)
 
@@ -225,8 +234,7 @@ describe('NFR-050: a forced kill keeps the review answers already given', () => 
     // Answer two, then stop as if the app were killed.
     for (let index = 0; index < 2; index++) {
       const questionId = currentQuestion(session)!
-      const question = pkg.bank[questionId]!
-      session = answer(session, pkg, { kind: 'option', index: question.answer })
+      session = answer(session, pkg, { kind: 'option', index: choice(pkg.bank[questionId]!).answer })
       const record = session.answers[session.answers.length - 1]!
       current = applyAnswer(current, scheduler, record, due)
       session = continueAfterFeedback(session)
@@ -255,8 +263,8 @@ describe('NFR-050: a forced kill keeps the review answers already given', () => 
     for (const correct of [false, true]) {
       const questionId = currentQuestion(session)
       if (questionId === null) break
-      const question = pkg.bank[questionId]!
-      const index = correct ? question.answer : (question.answer + 1) % question.options.length
+      const { answer: right, optionCount } = choice(pkg.bank[questionId]!)
+      const index = correct ? right : (right + 1) % optionCount
       session = answer(session, pkg, { kind: 'option', index })
       current = applyAnswer(current, scheduler, session.answers[session.answers.length - 1]!, due)
       session = continueAfterFeedback(session)
@@ -274,7 +282,7 @@ describe('NFR-050: a forced kill keeps the review answers already given', () => 
     const progress = emptyProgress(pkg)
     let session = pastPresentation(startLesson(pkg, firstLesson()))
     const question = pkg.bank[currentQuestion(session)!]!
-    session = answer(session, pkg, { kind: 'option', index: question.answer })
+    session = answer(session, pkg, { kind: 'option', index: choice(question).answer })
     const after = applyAnswer(progress, scheduler, session.answers[0]!, '2026-01-01')
     // The item is not learned yet, so there is nothing to schedule.
     expect(after).toEqual(progress)

@@ -44,8 +44,12 @@ check:
 release:
 	npm run -w @keiko/content check:release
 
+# Typecheck first: CI's web job does, and a `make ci` that skipped it let type
+# errors reach the runner while passing locally.
 test:
+	npm run -w @keiko/content typecheck
 	npm run -w @keiko/content test
+	npm run -w @keiko/web typecheck
 	npm run -w @keiko/web test
 
 web: content
