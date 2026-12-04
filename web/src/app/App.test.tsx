@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App.tsx'
 import { parsePackage, type ContentPackage } from '../core/content.ts'
@@ -301,15 +301,30 @@ describe('accessibility basics (NFR-010 to NFR-013)', () => {
 })
 
 describe('leaving a lesson part way', () => {
-  it('warns that nothing is learned and learns nothing', async () => {
+  // FR-015: the place is kept. Nothing is learned until the lesson finishes
+  // (architecture 6.4), so these two facts hold together: no items enter
+  // review, and the student can carry on rather than start over.
+  it('learns nothing, keeps the place, and says so', async () => {
     const user = await openApp()
     await user.click(screen.getByTestId('study-mod.white.numbers'))
+
+    // Answer one question, so there is a position worth keeping.
+    const lesson = pkg.lessons['mod.white.numbers.l1']!
+    for (let index = 0; index < lesson.items.length; index++) {
+      await user.click(screen.getByTestId('present-next'))
+    }
+    await answerCurrent(user, true)
+
     await user.click(screen.getByTestId('quit'))
-    expect(screen.getByText(/nothing in this lesson is learned until you finish/i)).toBeInTheDocument()
+    expect(screen.getByText(/your place is saved/i)).toBeInTheDocument()
+    expect(screen.getByText(/added to your reviews until you finish it/i)).toBeInTheDocument()
     await user.click(screen.getByTestId('confirm-quit'))
+
+    // Nothing learned, and home offers to carry on.
     await waitFor(() =>
       expect(screen.getByRole('progressbar', { name: /0 of 55 items learned/i })).toBeInTheDocument(),
     )
+    expect(screen.getByTestId('resume-lesson')).toBeInTheDocument()
   })
 })
 
@@ -348,5 +363,104 @@ describe('reviewing', () => {
     // A review goes straight to questions, with no presentation phase.
     expect(screen.queryByTestId('present-next')).not.toBeInTheDocument()
     expect(within(document.body).getAllByTestId(/^option-\d+$/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('FR-015: closing the app and reopening resumes the lesson', () => {
+  // The acceptance criterion: a lesson at question 4 of 10, closed and
+  // reopened, resumes at question 4.
+  it('reopens at the same question, having learned nothing yet', async () => {
+    const user = await openApp()
+    await user.click(screen.getByTestId('study-mod.white.numbers'))
+    const lesson = pkg.lessons['mod.white.numbers.l1']!
+    for (let index = 0; index < lesson.items.length; index++) {
+      await user.click(screen.getByTestId('present-next'))
+    }
+
+    // Answer three of the ten questions.
+    for (let index = 0; index < 3; index++) await answerCurrent(user, true)
+    expect(screen.getByText(`3/${lesson.questions.length}`)).toBeInTheDocument()
+
+    // What a close and reopen actually is: the saved document, read fresh.
+    const saved = JSON.parse(localStorage.getItem('keiko.progress')!) as {
+      items: Record<string, unknown>
+      inProgress: { lesson: { queue: string[]; seen: string[] } | null }
+    }
+    expect(Object.keys(saved.items)).toHaveLength(0) // nothing learned yet
+    expect(saved.inProgress.lesson).not.toBeNull()
+    expect(saved.inProgress.lesson!.seen).toHaveLength(3)
+
+    cleanup()
+    const user2 = await openApp()
+    expect(screen.getByTestId('resume-lesson')).toHaveTextContent(/carry on where you left off/i)
+    expect(screen.getByText(/after 3 of 10 questions/i)).toBeInTheDocument()
+
+    await user2.click(screen.getByTestId('resume-lesson'))
+
+    // Straight back into the exercises, with no presentation phase to repeat.
+    expect(screen.queryByTestId('present-next')).not.toBeInTheDocument()
+    // The counter reads completed-of-total, so three done of ten: the student
+    // is on the fourth question, which is the one the lesson lists fourth.
+    expect(screen.getByText(`3/${lesson.questions.length}`)).toBeInTheDocument()
+    const fourth = pkg.bank[lesson.questions[3]!]!
+    if (fourth.type !== 'ordering') {
+      const item = pkg.items[fourth.item]!
+      if (item.kind === 'vocab') {
+        const shown = [item.kanji, item.romaji, item.en].some(
+          (text) => screen.queryAllByText(text).length > 0,
+        )
+        expect(shown, 'the fourth question of the lesson is on screen').toBe(true)
+      }
+    }
+
+    // Answering it advances the counter, so the restored session is live.
+    await answerCurrent(user2, true)
+    expect(screen.getByText(`4/${lesson.questions.length}`)).toBeInTheDocument()
+  })
+
+  it('finishes a resumed lesson and learns its items', async () => {
+    const user = await openApp()
+    await user.click(screen.getByTestId('study-mod.white.numbers'))
+    const lesson = pkg.lessons['mod.white.numbers.l1']!
+    for (let index = 0; index < lesson.items.length; index++) {
+      await user.click(screen.getByTestId('present-next'))
+    }
+    for (let index = 0; index < 3; index++) await answerCurrent(user, true)
+
+    cleanup()
+    const user2 = await openApp()
+    await user2.click(screen.getByTestId('resume-lesson'))
+
+    let guard = 0
+    while (screen.queryByTestId('recap-score') === null && guard++ < 60) {
+      if (!(await answerCurrent(user2, true))) break
+    }
+    await user2.click(screen.getByTestId('recap-done'))
+
+    await waitFor(() =>
+      expect(screen.getByRole('progressbar', { name: /5 of 55 items learned/i })).toBeInTheDocument(),
+    )
+    // The saved position is cleared once the lesson is done.
+    expect(screen.queryByTestId('resume-lesson')).not.toBeInTheDocument()
+  })
+
+  it('does not offer a stale snapshot from different content', async () => {
+    const user = await openApp()
+    await user.click(screen.getByTestId('study-mod.white.numbers'))
+    const lesson = pkg.lessons['mod.white.numbers.l1']!
+    for (let index = 0; index < lesson.items.length; index++) {
+      await user.click(screen.getByTestId('present-next'))
+    }
+    await answerCurrent(user, true)
+
+    // Pretend the syllabus changed under the saved session.
+    const saved = JSON.parse(localStorage.getItem('keiko.progress')!) as Record<string, unknown>
+    const inProgress = saved.inProgress as { lesson: Record<string, unknown> }
+    inProgress.lesson.contentVersion = 'a-different-package'
+    localStorage.setItem('keiko.progress', JSON.stringify(saved))
+
+    cleanup()
+    await openApp()
+    expect(screen.queryByTestId('resume-lesson')).not.toBeInTheDocument()
   })
 })

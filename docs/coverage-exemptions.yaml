@@ -7,27 +7,19 @@
 # requirements go to be forgotten.
 #
 # Each reason says why the requirement is not tested and what would lift the
-# exemption. Three kinds appear below:
+# exemption. Two kinds appear below:
 #
-#   1. A real gap in the product. FR-015 is the only one, and it is a gap in
-#      behaviour, not just in testing.
-#   2. Not verifiable in this environment. Timings, offline behaviour and
+#   1. Not verifiable in this environment. Timings, offline behaviour and
 #      browser support need real devices, a real service worker and a real
 #      network; jsdom can only pretend, and a test that pretends is worse than
 #      an honest exemption.
-#   3. Deferred with iOS. The parity requirements have nothing to compare
+#   2. Deferred with iOS. The parity requirements have nothing to compare
 #      against while there is one implementation.
+#
+# There is no longer any entry here for a gap in the product itself. FR-015,
+# resuming an interrupted lesson, was the only one; it is now implemented.
 
 exemptions:
-  # --- a real gap ---------------------------------------------------------
-  FR-015: >-
-    NOT IMPLEMENTED, not merely untested. A lesson closed part way is
-    restarted from the top rather than resumed. The progress document already
-    has the `inProgress.lesson` field for it and the quit dialog tells the
-    student this will happen, so the behaviour is coherent and disclosed, but
-    the SHOULD is unmet. Lifting this means writing the snapshot on each
-    answer and discarding it on a content change (architecture 6.4).
-
   # --- not verifiable without a real browser or device ---------------------
   FR-060: >-
     Offline operation needs a real service worker. jsdom has none, so a test

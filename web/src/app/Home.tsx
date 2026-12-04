@@ -5,7 +5,8 @@
 
 import type { ContentPackage } from '../core/content.ts'
 import { modulesInOrder } from '../core/content.ts'
-import type { Progress } from '../core/progress.ts'
+import type { Progress, SessionSnapshot } from '../core/progress.ts'
+import { snapshotRemaining } from '../core/session.ts'
 import {
   beltSummary,
   isModuleComplete,
@@ -25,6 +26,7 @@ interface Props {
   onStartReview(options: { belt?: string; includeNotDue?: boolean }): void
   onStartExam(attempt: number): void
   onStartMissedReview(): void
+  onResume(slot: 'lesson' | 'review'): void
   onOpenSettings(): void
 }
 
@@ -36,6 +38,7 @@ export function Home({
   onStartReview,
   onStartExam,
   onStartMissedReview,
+  onResume,
   onOpenSettings,
 }: Props) {
   const beltId = progress.currentBelt
@@ -57,6 +60,8 @@ export function Home({
           Settings
         </button>
       </header>
+
+      <ResumeCard pkg={pkg} progress={progress} onResume={onResume} />
 
       <section className="card belt-progress" aria-labelledby="belt-progress-heading">
         <h2 id="belt-progress-heading" className="card-label">
@@ -204,6 +209,63 @@ export function Home({
  * rather than hiding the section: a student who knows an exam is coming is
  * better informed than one who finds an empty screen (R1a plan, FR-046).
  */
+/**
+ * An unfinished lesson or review (FR-015). Shown first, because carrying on
+ * with what you were doing beats being offered a fresh start.
+ */
+function ResumeCard({
+  pkg,
+  progress,
+  onResume,
+}: {
+  pkg: ContentPackage
+  progress: Progress
+  onResume(slot: 'lesson' | 'review'): void
+}) {
+  const slots: Array<['lesson' | 'review', SessionSnapshot]> = []
+  for (const slot of ['lesson', 'review'] as const) {
+    const snapshot = progress.inProgress[slot]
+    // A snapshot from a different content package cannot be read, so it is not
+    // offered (architecture 6.4).
+    if (snapshot !== null && snapshot.contentVersion === pkg.contentVersion) slots.push([slot, snapshot])
+  }
+  if (slots.length === 0) return null
+
+  return (
+    <>
+      {slots.map(([slot, snapshot]) => {
+        const remaining = snapshotRemaining(snapshot)
+        const lesson = snapshot.lessonId === null ? undefined : pkg.lessons[snapshot.lessonId]
+        const title =
+          snapshot.kind === 'lesson'
+            ? (lesson === undefined ? 'a lesson' : (pkg.modules[lesson.module]?.title.en ?? 'a lesson'))
+            : snapshot.kind === 'missed-review'
+              ? 'your missed items'
+              : 'a review'
+        return (
+          <section key={slot} className="card resume-card" aria-labelledby={`resume-${slot}-heading`}>
+            <h2 id={`resume-${slot}-heading`} className="card-label">
+              Carry on
+            </h2>
+            <p className="muted">
+              You left {title} part way, after {remaining.done} of {remaining.total} question
+              {remaining.total === 1 ? '' : 's'}.
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => onResume(slot)}
+              data-testid={`resume-${slot}`}
+            >
+              Carry on where you left off
+            </button>
+          </section>
+        )
+      })}
+    </>
+  )
+}
+
 function ExamCard({
   pkg,
   progress,

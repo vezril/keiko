@@ -8,10 +8,10 @@ the test that honours it, and it cannot prove the test truly exercises the
 requirement. Read it as "someone pointed this test at this requirement",
 not as proof of correctness.
 
-- 51 of 63 requirements cited by a test
-- 4 cited in source but by no test
+- 52 of 63 requirements cited by a test
+- 3 cited in source but by no test
 - 8 cited nowhere
-- 12 explicitly exempted, with reasons
+- 11 explicitly exempted, with reasons
 
 ## Every requirement
 
@@ -30,7 +30,7 @@ not as proof of correctness.
 | FR-012 | M | yes | `tools/content/test/lessons.test.ts` | Vocabulary exercises SHALL include at least: kanji to meaning, romaji to meaning, and English or French to romaji, as selection (no typed... |
 | FR-013 | M | yes | `tools/content/test/lessons.test.ts` | The dojo-kun module SHALL support exercises for ordering the 7 lines and for completing a line with a missing phrase. |
 | FR-014 | M | yes | `web/src/a11y.test.tsx`, `web/src/app/App.test.tsx` | The student SHALL get immediate feedback on every answer, showing the correct answer when wrong. |
-| FR-015 | S | exempt | NOT IMPLEMENTED, not merely untested. A lesson closed part way is restarted from the top rather than resumed. The progress document already has the `inProgress.lesson` field for it and the quit dialog tells the student this will happen, so the behaviour is coherent and disclosed, but the SHOULD is unmet. Lifting this means writing the snapshot on each answer and discarding it on a content change (architecture 6.4). | A lesson interrupted mid-way SHALL resume where it stopped. |
+| FR-015 | S | yes | `web/src/app/App.test.tsx`, `web/src/core/resume.test.ts` | A lesson interrupted mid-way SHALL resume where it stopped. |
 | FR-016 | S | yes | `web/src/app/App.test.tsx`, `web/src/core/loop.test.ts` | Modules within a belt SHALL unlock in order; a finished module counts as complete only when every lesson in it is finished. |
 | FR-017 | M | yes | `tools/content/test/check.test.ts` | Release ordering: vocabulary and dojo-kun modules SHALL be delivered before kata modules, and in the belt's module order kata come after ... |
 | FR-020 | M | yes | `tools/content/test/lessons.test.ts` | Kata exercises SHALL include "what is move N?" (choose the step given its index) and "put these in order" (arrange shuffled steps). |
@@ -77,6 +77,6 @@ not as proof of correctness.
 | NFR-023 | S | exempt | The App Store privacy disclosure applies to a store submission, which is deferred with iOS. The property it depends on, that nothing about the student leaves the device, is tested as NFR-020 and NFR-021. | Distribution is compatible with the store's privacy disclosure requirements ("no data collected" label achievable). |
 | NFR-040 | M | exempt | Parity across web and iOS has nothing to compare against yet. The shared acceptance suite and conformance vectors are deferred with iOS; the properties they would assert are covered as executable tests in web/src/core for now (see docs/decisions.md). | Parity: every FR passes the same acceptance suite on web and iOS; the same content package yields the same lesson, exam, and review conte... |
 | NFR-041 | M | exempt | The equal-contentVersion release gate needs two platform builds to compare. One build cannot differ from itself. | Same content version on both platforms at release: a release is not published if the two content versions differ. |
-| NFR-050 | S | yes | `web/src/core/loop.test.ts`, `web/src/requirements.test.ts` | Reliability: 0 progress-loss defects across a forced app kill during a lesson (progress to the last completed answer is kept). |
+| NFR-050 | S | yes | `web/src/core/loop.test.ts`, `web/src/core/resume.test.ts`, `web/src/requirements.test.ts` | Reliability: 0 progress-loss defects across a forced app kill during a lesson (progress to the last completed answer is kept). |
 | NFR-051 | S | exempt | A browser support matrix needs those browsers. The build targets ES2022 and the app uses no API newer than that, but only real runs can confirm it. | Web supports the current and previous major versions of Safari, Chrome, and Firefox; iOS supports the current and previous major iOS vers... |
 | NFR-060 | M | yes | `tools/content/test/scan.test.ts` | Public-repo safety: no secret, personal data, or private note path appears in the repository. |

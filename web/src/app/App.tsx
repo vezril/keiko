@@ -11,15 +11,23 @@ import { Settings } from './Settings.tsx'
 import { SessionView } from './SessionView.tsx'
 import { ExamView, GraduationView } from './ExamView.tsx'
 import { buildQueue } from '../core/review.ts'
-import { startLesson, startReview, type Session } from '../core/session.ts'
-import { applyReview, finishLesson, recordLessonAccuracy } from '../core/store.ts'
+import { restoreSession, startLesson, startReview, toSnapshot, type Session } from '../core/session.ts'
+import { applyAnswer, finishLesson, recordLessonAccuracy } from '../core/store.ts'
 import { graduate } from '../core/store.ts'
 import { clearMissedItem, missedReviewQuestions, recordAttempt, type ExamResult } from '../core/exam.ts'
+import type { Progress, SessionSnapshot } from '../core/progress.ts'
+
+type SessionPurpose = SessionSnapshot['kind']
+
+/** Which `inProgress` slot a session is saved in. */
+function slotFor(purpose: SessionPurpose): 'lesson' | 'review' {
+  return purpose === 'lesson' ? 'lesson' : 'review'
+}
 
 type View =
   | { kind: 'home' }
   | { kind: 'settings' }
-  | { kind: 'session'; session: Session; title: string; purpose: 'lesson' | 'review' | 'missed-review' }
+  | { kind: 'session'; session: Session; title: string; purpose: SessionPurpose }
   | { kind: 'exam'; attempt: number }
   | { kind: 'graduation'; fromBelt: string }
 
@@ -98,32 +106,80 @@ export function App() {
     })
   }
 
-  /**
-   * A finished session is committed here, in one place: a lesson learns its
-   * items, a review schedules the first answer for each item, and the
-   * missed-item pass does both that and clearing the pending list.
-   */
-  type SessionPurpose = 'lesson' | 'review' | 'missed-review'
-
-  function commitSession(session: Session, purpose: SessionPurpose): void {
-    if (purpose === 'lesson' && session.lessonId !== null) {
-      const learned = finishLesson(progress, pkg, scheduler, session.lessonId, today)
-      keiko.update(recordLessonAccuracy(learned, session))
-      setView({ kind: 'home' })
+  /** Resume a saved session, or do nothing if it can no longer be trusted. */
+  function resumeSession(slot: 'lesson' | 'review'): void {
+    const snapshot = progress.inProgress[slot]
+    if (snapshot === null) return
+    const session = restoreSession(snapshot, pkg)
+    if (session === null) {
+      // Stale, so drop it rather than leave a button that does nothing.
+      keiko.update({ ...progress, inProgress: { ...progress.inProgress, [slot]: null } })
       return
     }
+    const lesson = snapshot.lessonId === null ? undefined : pkg.lessons[snapshot.lessonId]
+    const module = lesson === undefined ? undefined : pkg.modules[lesson.module]
+    setView({
+      kind: 'session',
+      session,
+      title: snapshot.kind === 'lesson' ? (module?.title.en ?? 'Lesson') : 'Review',
+      purpose: snapshot.kind,
+    })
+  }
 
-    let next = applyReview(progress, pkg, scheduler, session, today)
+  /**
+   * Every session transition passes through here, which is what makes a
+   * forced kill safe (NFR-050, FR-015).
+   *
+   * Two things happen on the way:
+   *
+   *  - A review answer is scheduled the moment it is given, not when the
+   *    session ends. Deferring to the end would lose every answer if the app
+   *    went away mid-session. A lesson is different by design: its items are
+   *    not learned until it finishes (architecture 6.4), so a lesson answer
+   *    schedules nothing.
+   *  - The position is saved between questions, so reopening offers to carry
+   *    on rather than starting over.
+   */
+  function handleSessionChange(next: Session, purpose: SessionPurpose): void {
+    let updated = progress
 
-    if (purpose === 'missed-review') {
-      // An item leaves the list once its first answer is saved, so a forced
-      // kill resumes with the remainder (architecture 8.1).
-      for (const record of session.answers) {
-        if (!record.first || record.gradedItem === null) continue
-        next = clearMissedItem(next, progress.currentBelt, record.gradedItem)
+    if (next.answers.length > (view.kind === 'session' ? view.session.answers.length : 0)) {
+      const record = next.answers[next.answers.length - 1]
+      if (record !== undefined && purpose !== 'lesson') {
+        updated = applyAnswer(updated, scheduler, record, today)
+        if (purpose === 'missed-review' && record.first && record.gradedItem !== null) {
+          // An item leaves the list as soon as its first answer is saved, so
+          // the retake unlocks progressively (architecture 8.1).
+          updated = clearMissedItem(updated, progress.currentBelt, record.gradedItem)
+        }
       }
     }
 
+    const slot = slotFor(purpose)
+    const snapshot = toSnapshot(next, purpose)
+    const previous = updated.inProgress[slot]
+    if (snapshot !== null || previous !== null) {
+      updated = { ...updated, inProgress: { ...updated.inProgress, [slot]: snapshot } }
+    }
+
+    if (updated !== progress) keiko.update(updated)
+    if (view.kind === 'session') setView({ ...view, session: next })
+  }
+
+  /**
+   * A finished session. Review answers were already applied one by one, so
+   * all that is left is to learn a lesson's items and clear the saved
+   * position.
+   */
+  function commitSession(session: Session, purpose: SessionPurpose): void {
+    let next: Progress = progress
+
+    if (purpose === 'lesson' && session.lessonId !== null) {
+      next = finishLesson(next, pkg, scheduler, session.lessonId, today)
+      next = recordLessonAccuracy(next, session)
+    }
+
+    next = { ...next, inProgress: { ...next.inProgress, [slotFor(purpose)]: null } }
     keiko.update(next)
     setView({ kind: 'home' })
   }
@@ -166,6 +222,7 @@ export function App() {
           onStartReview={startReviewView}
           onStartExam={(attempt) => setView({ kind: 'exam', attempt })}
           onStartMissedReview={startMissedReview}
+          onResume={resumeSession}
           onOpenSettings={() => setView({ kind: 'settings' })}
         />
       )}
@@ -184,8 +241,9 @@ export function App() {
           pkg={pkg}
           session={view.session}
           title={view.title}
-          onChange={(session) => setView({ ...view, session })}
+          onChange={(session) => handleSessionChange(session, view.purpose)}
           onFinish={(session) => commitSession(session, view.purpose)}
+          // Leaving keeps the saved position, so home offers to carry on.
           onQuit={() => setView({ kind: 'home' })}
         />
       )}

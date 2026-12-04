@@ -45,21 +45,47 @@ export interface ExamProgress {
   passed: boolean | null
 }
 
-export interface LessonSnapshot {
-  lessonId: string
+/**
+ * A session saved mid-way, so closing the app does not throw the work away
+ * (FR-015, NFR-050).
+ *
+ * Written only at a stable point, between questions with no feedback on
+ * screen, so a restored session never has an answer half-given. It records
+ * enough to rebuild the session exactly: where the presentation got to, what
+ * is left to ask, and what has already been answered, which is what keeps the
+ * recap score and the requeue-once rule honest across a restart.
+ *
+ * `contentVersion` is the guard. Question IDs only mean anything within one
+ * compiled package, so a snapshot from a different one is discarded rather
+ * than misread (architecture 6.4). Nothing is lost by that: answers are saved
+ * as they are given, and only the position in the session goes.
+ */
+export interface SessionSnapshot {
+  kind: 'lesson' | 'review' | 'missed-review'
+  /** The lesson being studied, or null for a review. */
+  lessonId: string | null
   contentVersion: string
+  /** How many new items have been presented (FR-011). */
+  presented: number
   /** Remaining question IDs, in order. */
   queue: string[]
-  answered: number
-  right: number
+  /** Questions already asked once, so a requeue is not counted as a first try. */
+  seen: string[]
+  /** Questions already requeued, so each requeues at most once. */
+  requeued: string[]
+  answers: SnapshotAnswer[]
 }
 
-export interface ReviewSnapshot {
-  contentVersion: string
-  queue: string[]
-  answered: number
-  right: number
+export interface SnapshotAnswer {
+  questionId: string
+  gradedItem: string | null
+  correct: boolean
+  first: boolean
 }
+
+/** @deprecated Use {@link SessionSnapshot}. Kept so the field names read clearly. */
+export type LessonSnapshot = SessionSnapshot
+export type ReviewSnapshot = SessionSnapshot
 
 export interface Progress {
   format: 'keiko-progress'
@@ -152,6 +178,47 @@ export function parseProgress(value: unknown): Progress {
 }
 
 /**
+ * Read a saved session, or nothing if it is not one.
+ *
+ * A snapshot is a convenience, never a source of truth: every answer it
+ * describes has already been applied to `items`. So anything malformed is
+ * dropped silently rather than repaired, and the student simply starts the
+ * session again.
+ */
+function parseSnapshot(value: unknown): SessionSnapshot | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Partial<SessionSnapshot>
+  if (record.kind !== 'lesson' && record.kind !== 'review' && record.kind !== 'missed-review') return null
+  if (typeof record.contentVersion !== 'string') return null
+  if (!Array.isArray(record.queue) || !record.queue.every((id) => typeof id === 'string')) return null
+  if (record.kind === 'lesson' && typeof record.lessonId !== 'string') return null
+
+  const answers: SnapshotAnswer[] = Array.isArray(record.answers)
+    ? record.answers.filter(
+        (answer): answer is SnapshotAnswer =>
+          answer !== null &&
+          typeof answer === 'object' &&
+          typeof (answer as SnapshotAnswer).questionId === 'string' &&
+          typeof (answer as SnapshotAnswer).correct === 'boolean',
+      )
+    : []
+
+  const strings = (input: unknown): string[] =>
+    Array.isArray(input) ? input.filter((entry): entry is string => typeof entry === 'string') : []
+
+  return {
+    kind: record.kind,
+    lessonId: typeof record.lessonId === 'string' ? record.lessonId : null,
+    contentVersion: record.contentVersion,
+    presented: typeof record.presented === 'number' && record.presented >= 0 ? Math.floor(record.presented) : 0,
+    queue: record.queue,
+    seen: strings(record.seen),
+    requeued: strings(record.requeued),
+    answers,
+  }
+}
+
+/**
  * Fill in anything missing and drop anything malformed, so the rest of the app
  * can treat a Progress as total. A corrupt item record is dropped rather than
  * crashing the app: losing one item's history beats losing the whole document.
@@ -216,8 +283,8 @@ function normalise(document: Record<string, unknown>): Progress {
     items,
     exam,
     inProgress: {
-      lesson: (inProgress.lesson as LessonSnapshot | null) ?? null,
-      review: (inProgress.review as ReviewSnapshot | null) ?? null,
+      lesson: parseSnapshot(inProgress.lesson),
+      review: parseSnapshot(inProgress.review),
     },
     settings: {
       streak: settings.streak === true,
